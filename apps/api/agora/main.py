@@ -18,11 +18,13 @@ from agora.config import SecretStore, Settings, load_settings
 from agora.database import Database
 from agora.dependencies import CLIENT_HEADER
 from agora.errors import DomainError
+from agora.governance.console import router as console_router
 from agora.governance.router import router as governance_router
 from agora.identity.router import router as identity_router
 from agora.observability import configure_logging, request_context_middleware
 from agora.payments.providers.registry import build_provider
 from agora.payments.router import router as payments_router
+from agora.payments.service import ensure_environment_consistent
 from agora.social.router import router as social_router
 
 
@@ -34,6 +36,9 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        if app.state.payment_provider is not None:
+            with db.transaction() as session:
+                ensure_environment_consistent(session, app.state.payment_provider)
         yield
         if database is None:
             db.dispose()
@@ -78,6 +83,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         social_router,
         communities_router,
         governance_router,
+        console_router,
         bounties_router,
         payments_router,
     ):

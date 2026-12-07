@@ -68,6 +68,23 @@ def require_provider(provider: PaymentProvider | None) -> PaymentProvider:
     return provider
 
 
+def ensure_environment_consistent(db: Session, provider: PaymentProvider) -> None:
+    """Refuse to start a live provider against a database holding sandbox money records.
+
+    Sandbox and production must use separate databases, so sandbox balances
+    can never be mistaken for real ones.
+    """
+    if not provider.livemode:
+        return
+    sandbox_rows = db.scalar(select(func.count()).where(Payment.livemode.is_(False))) or 0
+    sandbox_rows += db.scalar(select(func.count()).where(Payout.livemode.is_(False))) or 0
+    if sandbox_rows:
+        raise RuntimeError(
+            "this database contains sandbox payment records; production payments need a "
+            "fresh database"
+        )
+
+
 # --- payments ---------------------------------------------------------------
 
 
