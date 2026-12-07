@@ -7,12 +7,12 @@ from fastapi import APIRouter, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from agora.dependencies import CurrentHuman, DbDep, IdempotencyKey, ProviderDep, SettingsDep
+from agora.dependencies import CurrentHuman, DbDep, ProviderDep, SettingsDep
 from agora.errors import DomainError, Forbidden, NotFound
 from agora.identity import service as identity
 from agora.ledger.models import LedgerAccount, LedgerLine, Side
 from agora.payments import service
-from agora.payments.models import Payment, PaymentStatus, Payout
+from agora.payments.models import Payment, PaymentStatus, Payout, PayoutStatus
 from agora.payments.providers.base import EventType, PaymentProvider, WebhookVerificationError
 from agora.payments.providers.sandbox import SandboxProvider
 from agora.payments.schemas import (
@@ -70,17 +70,27 @@ def earnings(
     )
     currencies = []
     for currency, credited, debited in rows:
-        processing = service.processing_payouts_total(db, principal.user_id, currency)
-        owed = int(credited) - int(debited)
+        paid = int(
+            db.scalar(
+                select(func.coalesce(func.sum(Payout.amount_minor), 0)).where(
+                    Payout.user_id == principal.user_id,
+                    Payout.currency == currency,
+                    Payout.status == PayoutStatus.PAID,
+                )
+            )
+            or 0
+        )
         active = recipient is not None and recipient.status.value == "active"
+        available = service.available_for_payout(db, principal.user_id, currency)
         currencies.append(
             CurrencyEarnings(
                 currency=currency,
-                awarded_minor=int(credited),
-                paid_out_minor=int(debited),
-                processing_minor=processing,
-                owed_minor=owed,
-                available_minor=max(owed - processing, 0) if active else 0,
+                # Credits net of refunds: what was earned and not taken back.
+                awarded_minor=int(credited) - (int(debited) - paid),
+                paid_out_minor=paid,
+                processing_minor=service.processing_payouts_total(db, principal.user_id, currency),
+                owed_minor=int(credited) - int(debited),
+                available_minor=available if active else 0,
             )
         )
     return EarningsOut(
@@ -110,20 +120,19 @@ def my_payouts(principal: CurrentHuman, db: DbDep) -> list[Payout]:
     )
 
 
-@router.post("/me/payouts", response_model=PayoutOut, status_code=201)
+@router.post("/me/payouts", response_model=list[PayoutOut], status_code=201)
 def request_payout(
     body: PayoutIn,
     principal: CurrentHuman,
     db: DbDep,
     provider: ProviderDep,
-    key: IdempotencyKey,
-) -> Payout:
+) -> list[Payout]:
+    """Pay out everything available in a currency: one transfer per earning.
+
+    Safe to retry: each transfer's idempotency key comes from the earning it pays.
+    """
     return service.request_payout(
-        db,
-        service.require_provider(provider),
-        principal,
-        currency=body.currency.upper(),
-        idempotency_key=f"{principal.user_id}:{key}",
+        db, service.require_provider(provider), principal, currency=body.currency.upper()
     )
 
 

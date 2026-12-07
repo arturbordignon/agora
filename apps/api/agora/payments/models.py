@@ -28,6 +28,15 @@ class PaymentStatus(StrEnum):
     REFUNDED = "refunded"
 
 
+class LotStatus(StrEnum):
+    AVAILABLE = "available"
+    PAYING = "paying"
+    PAID = "paid"
+    # Held while a refund of its source payment is pending.
+    HELD = "held"
+    CANCELLED = "cancelled"
+
+
 class PayoutStatus(StrEnum):
     PROCESSING = "processing"
     PAID = "paid"
@@ -61,7 +70,34 @@ class Payment(TimestampMixin, Base):
     checkout_url: Mapped[str] = mapped_column(String(1000))
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
     provider_refund_id: Mapped[str | None] = mapped_column(String(120))
+    # Recorded from the provider when the payment is captured.
+    provider_charge_id: Mapped[str | None] = mapped_column(String(120))
+    provider_fee_minor: Mapped[int] = mapped_column(BigInteger, default=0)
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
+
+
+class EarningLot(TimestampMixin, Base):
+    """Money owed to one person from one funding payment.
+
+    Payouts are made lot by lot, because a provider transfer must name the
+    charge that funded it (Stripe requires this in Brazil).
+    """
+
+    __tablename__ = "earning_lots"
+    __table_args__ = (CheckConstraint("amount_minor > 0", name="positive_amount"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=new_id)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), index=True)
+    currency: Mapped[str] = mapped_column(String(3))
+    amount_minor: Mapped[int] = mapped_column(BigInteger)
+    source_payment_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("payments.id"))
+    # What earned it, e.g. "bounty_award" or "theme_sale", and that thing's id.
+    kind: Mapped[str] = mapped_column(String(40))
+    reference_id: Mapped[uuid.UUID]
+    status: Mapped[LotStatus] = mapped_column(enum_column(LotStatus, "earning_lot_status"))
+    # Increments when a payout of this lot fails, so a retry is a new transfer
+    # while a crashed request retried with the same attempt cannot double-pay.
+    failed_attempts: Mapped[int] = mapped_column(default=0)
 
 
 class RecipientAccount(TimestampMixin, Base):
@@ -98,6 +134,7 @@ class Payout(TimestampMixin, Base):
     currency: Mapped[str] = mapped_column(String(3))
     status: Mapped[PayoutStatus] = mapped_column(enum_column(PayoutStatus, "payout_status"))
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
+    earning_lot_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("earning_lots.id"))
     failure_reason: Mapped[str | None] = mapped_column(String(500))
     updated_at: Mapped[datetime] = mapped_column(server_default=func.now(), onupdate=func.now())
 

@@ -15,7 +15,8 @@ from sqlalchemy.orm import Session
 from agora.bounties.models import Bounty, BountyStatus
 from agora.ledger import service as ledger
 from agora.ledger.models import LedgerAccount
-from agora.payments.models import Payment, PaymentStatus, Payout, PayoutStatus
+from agora.payments.models import EarningLot, Payment, PaymentStatus, Payout, PayoutStatus
+from agora.payments.service import OWED_LOT_STATUSES
 
 ESCROW_HELD = frozenset({BountyStatus.OPEN, BountyStatus.REFUND_PENDING})
 
@@ -49,6 +50,17 @@ def _provider_clearing(db: Session) -> Check:
         .group_by(Payment.provider, Payment.currency)
     ):
         expected[(provider, currency)] += int(total)
+    # Provider fees leave the clearing account and are never returned, refunds included.
+    for provider, currency, total in db.execute(
+        select(Payment.provider, Payment.currency, func.sum(Payment.provider_fee_minor))
+        .where(
+            Payment.status.in_(
+                [PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_PENDING, PaymentStatus.REFUNDED]
+            )
+        )
+        .group_by(Payment.provider, Payment.currency)
+    ):
+        expected[(provider, currency)] -= int(total or 0)
     for provider, currency, total in db.execute(
         select(Payout.provider, Payout.currency, func.sum(Payout.amount_minor))
         .where(Payout.status == PayoutStatus.PAID)
@@ -95,6 +107,30 @@ def _payables_cover_payouts(db: Session) -> Check:
     return Check("processing payouts are covered by payables", not problems, problems)
 
 
+def _lots_match_payables(db: Session) -> Check:
+    owed_lots: dict[tuple[str, str], int] = defaultdict(int)
+    for user_id, currency, total in db.execute(
+        select(EarningLot.user_id, EarningLot.currency, func.sum(EarningLot.amount_minor))
+        .where(EarningLot.status.in_(OWED_LOT_STATUSES))
+        .group_by(EarningLot.user_id, EarningLot.currency)
+    ):
+        owed_lots[(str(user_id), currency)] = int(total)
+    owed_ledger: dict[tuple[str, str], int] = {}
+    for account in db.scalars(
+        select(LedgerAccount).where(LedgerAccount.code.startswith("contributor_payable:"))
+    ):
+        _, owner, currency = account.code.split(":")
+        owed_ledger[(owner, currency)] = ledger.balance(db, account)
+    problems = [
+        f"user {user} {currency}: ledger owes {owed_ledger.get(key, 0)}, "
+        f"earnings add up to {owed_lots.get(key, 0)}"
+        for key in sorted(set(owed_lots) | set(owed_ledger))
+        for user, currency in [key]
+        if owed_lots.get(key, 0) != owed_ledger.get(key, 0)
+    ]
+    return Check("earnings add up to what the ledger owes", not problems, problems)
+
+
 def run(db: Session) -> Report:
     return Report(
         [
@@ -102,5 +138,6 @@ def run(db: Session) -> Report:
             _provider_clearing(db),
             _bounty_escrows(db),
             _payables_cover_payouts(db),
+            _lots_match_payables(db),
         ]
     )

@@ -3,7 +3,8 @@
 provider:<provider>:<CUR>            asset      money held for AGORA at the payment provider
 bounty_escrow:<bounty>               liability  funds committed to one bounty
 contributor_payable:<user>:<CUR>     liability  awarded to a contributor, not yet paid out
-platform_fees:<CUR>                  revenue    AGORA's fee on awarded bounties
+platform_fees:<CUR>                  revenue    AGORA's fee on awarded bounties and theme sales
+provider_fees:<CUR>                  expense    processing fees charged by the payment provider
 """
 
 from __future__ import annotations
@@ -45,4 +46,10 @@ def contributor_payable(db: Session, user_id: uuid.UUID, currency: str) -> Ledge
 def platform_fees(db: Session, currency: str) -> LedgerAccount:
     return service.account(
         db, f"platform_fees:{currency}", type=AccountType.REVENUE, currency=currency
+    )
+
+
+def provider_fees(db: Session, currency: str) -> LedgerAccount:
+    return service.account(
+        db, f"provider_fees:{currency}", type=AccountType.EXPENSE, currency=currency
     )
