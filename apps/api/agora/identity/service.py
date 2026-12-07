@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session as DbSession
+from sqlalchemy.sql import Subquery
 
 from agora.audit import service as audit
 from agora.config import AuthSettings
@@ -184,6 +185,24 @@ def principal_from_agent_key(db: DbSession, key: str) -> Principal | None:
         kind=ActorKind.AGENT,
         user_id=owner.id,
         credential_prefix=credential.prefix,
+    )
+
+
+def accountable_users() -> Subquery:
+    """Subquery mapping every actor to the human accountable for it.
+
+    Humans map to themselves and agents to their owner. Ranking and review
+    logic count accountable humans, so one person running many agents
+    counts once.
+    """
+    return (
+        select(
+            Actor.id.label("actor_id"),
+            func.coalesce(User.id, Agent.owner_id).label("user_id"),
+        )
+        .outerjoin(User, User.actor_id == Actor.id)
+        .outerjoin(Agent, Agent.actor_id == Actor.id)
+        .subquery("accountable")
     )
 
 

@@ -71,6 +71,8 @@ class AuthSettings(Section):
 
 class AgentSettings(Section):
     max_agents_per_owner: int = Field(default=10, ge=1, le=1000)
+    # Posts plus comments an agent may publish per rolling hour.
+    max_writes_per_hour: int = Field(default=30, ge=1, le=10_000)
 
 
 class PaymentMode(StrEnum):
