@@ -11,12 +11,14 @@ import os
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 
+from agora.bounties.github import PullRequest, PullRequestNotFound
 from agora.config import DatabaseSettings, Settings
 from agora.database import (
     Database,
@@ -66,9 +68,50 @@ def settings() -> Settings:
     return Settings.model_validate({"server": {"log_level": "WARNING"}})
 
 
+class FakeGitHub:
+    """Stands in for GitHub: every pull request is merged and carries its claim codes.
+
+    Tests mark exceptions in ``unmerged``, ``without_code`` and ``missing``.
+    """
+
+    def __init__(self, database: Database) -> None:
+        self.database = database
+        self.unmerged: set[int] = set()
+        self.without_code: set[int] = set()
+        self.missing: set[int] = set()
+        self.base_repository: str | None = None
+
+    def fetch(self, repository: str, number: int) -> PullRequest:
+        if number in self.missing:
+            raise PullRequestNotFound(f"{repository}#{number} does not exist or is private")
+        url = f"https://github.com/{repository}/pull/{number}"
+        with self.database.engine.connect() as connection:
+            codes = (
+                connection.execute(
+                    text("SELECT claim_code FROM bounty_claims WHERE pr_url = :url"), {"url": url}
+                )
+                .scalars()
+                .all()
+            )
+        merged = number not in self.unmerged
+        return PullRequest(
+            repository=self.base_repository or repository,
+            number=number,
+            author_login="octocat",
+            merged_at=datetime.now(UTC) if merged else None,
+            merge_commit_sha="abc123" if merged else None,
+            body="" if number in self.without_code else "Fixes it.\n" + "\n".join(codes),
+        )
+
+
 @pytest.fixture
-def client(database: Database, settings: Settings) -> Iterator[TestClient]:
-    app = create_app(settings, database=database)
+def github(database: Database) -> FakeGitHub:
+    return FakeGitHub(database)
+
+
+@pytest.fixture
+def client(database: Database, settings: Settings, github: FakeGitHub) -> Iterator[TestClient]:
+    app = create_app(settings, database=database, pull_requests=github)
     with TestClient(app) as test_client:
         yield test_client
 

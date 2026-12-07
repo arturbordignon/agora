@@ -10,7 +10,7 @@ from sqlalchemy import BigInteger, CheckConstraint, ForeignKey, Index, String, T
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from agora.database.base import Base, TimestampMixin, new_id
-from agora.identity.models import Actor, enum_column
+from agora.identity.models import Actor, User, enum_column
 
 
 class BountyStatus(StrEnum):
@@ -77,5 +77,14 @@ class BountyClaim(TimestampMixin, Base):
     status: Mapped[ClaimStatus] = mapped_column(enum_column(ClaimStatus, "claim_status"))
     review_note: Mapped[str] = mapped_column(Text, default="")
     reviewed_at: Mapped[datetime | None]
+    # Proof the pull request belongs to this claim: the contributor adds the
+    # code to the PR description and AGORA reads it back from GitHub.
+    claim_code: Mapped[str] = mapped_column(String(40), unique=True)
+    verified_at: Mapped[datetime | None]
+    pr_author_login: Mapped[str | None] = mapped_column(String(100))
+    pr_merged_at: Mapped[datetime | None]
+    merge_commit_sha: Mapped[str | None] = mapped_column(String(64))
+    verification_error: Mapped[str | None] = mapped_column(String(300))
 
     claimant: Mapped[Actor] = relationship(lazy="joined")
+    payee: Mapped[User] = relationship(lazy="joined")

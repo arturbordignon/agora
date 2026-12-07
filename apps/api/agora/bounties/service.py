@@ -18,6 +18,7 @@ Cancelling a funded bounty refunds the funder through the provider.
 from __future__ import annotations
 
 import re
+import secrets
 import uuid
 
 from sqlalchemy import select, update
@@ -25,10 +26,18 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from agora.audit import service as audit
+from agora.bounties.github import GitHubUnavailable, PullRequestNotFound, PullRequestSource
 from agora.bounties.models import Bounty, BountyClaim, BountyStatus, ClaimStatus
 from agora.config import BountySettings
 from agora.database.base import utcnow
-from agora.errors import Conflict, DomainError, Forbidden, InvalidTransition, NotFound
+from agora.errors import (
+    Conflict,
+    DomainError,
+    Forbidden,
+    InvalidTransition,
+    NotFound,
+    Unavailable,
+)
 from agora.governance import service as governance
 from agora.governance.authority import ensure_founder
 from agora.governance.models import ProposalStatus
@@ -264,6 +273,7 @@ def claim(
         pr_url=_validate_pr_url(settings, pr_url),
         note=note,
         status=ClaimStatus.SUBMITTED,
+        claim_code=f"agora-claim-{secrets.token_hex(5)}",
     )
     try:
         with db.begin_nested():
@@ -293,6 +303,54 @@ def _get_claim(db: Session, claim_id: uuid.UUID) -> BountyClaim:
     )
     if item is None:
         raise NotFound("claim not found")
+    return item
+
+
+def verify_claim(
+    db: Session,
+    settings: BountySettings,
+    source: PullRequestSource,
+    principal: Principal,
+    claim_id: uuid.UUID,
+) -> BountyClaim:
+    """Check on GitHub that the claim's pull request is merged and carries its claim code.
+
+    A failed check is recorded on the claim (and returned), not raised, so the
+    contributor sees exactly what to fix. GitHub being unreachable is an error.
+    """
+    item = _get_claim(db, claim_id)
+    if not principal.is_founder and principal.user_id != item.payee_user_id:
+        raise Forbidden("only the claimant or the founder can verify a claim")
+    if item.status is not ClaimStatus.SUBMITTED:
+        raise InvalidTransition("only pending claims can be verified")
+    match = PR_URL_RE.match(item.pr_url)
+    assert match is not None  # validated when the claim was made
+    repository, number = match.group(1), int(match.group(2))
+    try:
+        pull = source.fetch(repository, number)
+    except PullRequestNotFound as exc:
+        item.verified_at = None
+        item.verification_error = str(exc)
+        return item
+    except GitHubUnavailable as exc:
+        raise Unavailable(str(exc), code="github_unavailable") from exc
+    problems = []
+    expected = settings.repository or repository
+    if pull.repository.lower() != expected.lower():
+        problems.append(f"the pull request targets {pull.repository}, not {expected}")
+    if pull.merged_at is None:
+        problems.append("the pull request is not merged yet")
+    if item.claim_code not in pull.body:
+        problems.append(f"add {item.claim_code} to the pull request description")
+    item.pr_author_login = pull.author_login
+    item.pr_merged_at = pull.merged_at
+    item.merge_commit_sha = pull.merge_commit_sha
+    if problems:
+        item.verification_error = "; ".join(problems)
+        item.verified_at = None
+    else:
+        item.verification_error = None
+        item.verified_at = utcnow()
     return item
 
 
@@ -337,6 +395,10 @@ def award(
     if item.payee_user_id == principal.user_id:
         raise Forbidden(
             "the founder cannot award a bounty to themself", code="conflict_of_interest"
+        )
+    if settings.verify_pull_requests and item.verified_at is None:
+        raise Conflict(
+            "verify that the pull request is merged before awarding", code="claim_not_verified"
         )
     fee = fee_for(bounty.amount_minor, settings.platform_fee_bps)
     escrow = accounts.bounty_escrow(db, bounty.id, bounty.currency)
@@ -394,6 +456,9 @@ def award(
             "amount_minor": bounty.amount_minor - fee,
             "fee_minor": fee,
             "pr_url": item.pr_url,
+            "pr_author": item.pr_author_login,
+            "merge_commit": item.merge_commit_sha,
+            "verified": item.verified_at is not None,
         },
     )
     return item

@@ -102,6 +102,8 @@ class BountySettings(Section):
     # Empty means any GitHub repository is accepted.
     repository: str = ""
     min_amount_minor: int = Field(default=1000, ge=1)
+    # Require a merged pull request, verified on GitHub, before a claim can be awarded.
+    verify_pull_requests: bool = True
 
 
 class ThemeSettings(Section):

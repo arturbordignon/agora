@@ -12,6 +12,7 @@ from sqlalchemy import text
 
 from agora import __version__
 from agora.agents.router import router as agents_router
+from agora.bounties.github import GitHubPullRequests, PullRequestSource
 from agora.bounties.router import router as bounties_router
 from agora.communities.router import router as communities_router
 from agora.config import SecretStore, Settings, load_settings
@@ -30,7 +31,11 @@ from agora.themes import service as themes
 from agora.themes.router import router as themes_router
 
 
-def create_app(settings: Settings | None = None, database: Database | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    database: Database | None = None,
+    pull_requests: PullRequestSource | None = None,
+) -> FastAPI:
     settings = settings or load_settings()
     configure_logging(settings.server.log_level, settings.server.log_format)
     secret_store = SecretStore(settings.secrets_dir)
@@ -56,6 +61,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
     app.state.settings = settings
     app.state.db = db
     app.state.payment_provider = build_provider(settings, secret_store)
+    app.state.pull_requests = pull_requests or GitHubPullRequests(secret_store.get("github_token"))
 
     app.middleware("http")(request_context_middleware)
     app.add_middleware(

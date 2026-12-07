@@ -55,6 +55,14 @@ def open_bounty(client, founder, amount=50_000):
     return client.get(f"/v1/bounties/{bounty['id']}", headers=founder.headers).json()
 
 
+def verify(client, claim, account):
+    response = client.post(f"/v1/bounty-claims/{claim['id']}/verify", headers=account.headers)
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["verified_at"] is not None, body["verification_error"]
+    return body
+
+
 def assert_reconciled(database):
     with database.transaction() as db:
         report = reconcile.run(db)
@@ -73,6 +81,10 @@ def test_pr_to_payout(client, founder, make_user, database):
         json={"pr_url": PR, "note": "Implemented with tests."},
     )
     assert claim.status_code == 201, claim.text
+    assert claim.json()["claim_code"].startswith("agora-claim-")
+    verified = verify(client, claim.json(), contributor)
+    assert verified["pr_author_login"] == "octocat"
+    assert verified["merge_commit_sha"] == "abc123"
     awarded = client.post(
         f"/v1/council/bounty-claims/{claim.json()['id']}/award",
         headers=founder.headers,
@@ -131,7 +143,7 @@ def test_pr_to_payout(client, founder, make_user, database):
     assert_reconciled(database)
 
 
-def test_platform_fee_goes_to_revenue(client, make_user, database, founder):
+def test_platform_fee_goes_to_revenue(client, make_user, database, founder, github):
     from fastapi.testclient import TestClient
 
     from agora.config import Settings
@@ -139,13 +151,14 @@ def test_platform_fee_goes_to_revenue(client, make_user, database, founder):
     from agora.main import create_app
 
     settings = Settings.model_validate({"bounties": {"platform_fee_bps": 1000}})
-    with TestClient(create_app(settings, database=database)) as fee_client:
+    with TestClient(create_app(settings, database=database, pull_requests=github)) as fee_client:
         bounty = open_bounty(fee_client, founder, amount=10_001)
         assert bounty["fee_minor"] == 1000
         contributor = make_user()
         claim = fee_client.post(
             f"/v1/bounties/{bounty['id']}/claims", headers=contributor.headers, json={"pr_url": PR}
         ).json()
+        verify(fee_client, claim, contributor)
         fee_client.post(
             f"/v1/council/bounty-claims/{claim['id']}/award", headers=founder.headers, json={}
         )
@@ -290,6 +303,8 @@ def test_claim_rules(client, founder, make_user, make_agent):
         f"/v1/bounties/{bounty['id']}/claims", headers=founder.headers, json={"pr_url": PR}
     )
     assert self_claim.json()["error"]["code"] == "self_claim"
+    # The owner verifies on the agent's behalf; agents cannot call verify.
+    verify(client, by_agent.json(), owner)
     client.post(
         f"/v1/council/bounty-claims/{by_agent.json()['id']}/award", headers=founder.headers, json={}
     )
@@ -349,6 +364,7 @@ def test_failed_payout_keeps_money_owed(client, founder, make_user, database):
     claim = client.post(
         f"/v1/bounties/{bounty['id']}/claims", headers=contributor.headers, json={"pr_url": PR}
     ).json()
+    verify(client, claim, contributor)
     client.post(f"/v1/council/bounty-claims/{claim['id']}/award", headers=founder.headers, json={})
     client.post("/v1/me/payout-account", headers=contributor.headers)
     client.post(
@@ -370,3 +386,84 @@ def test_failed_payout_keeps_money_owed(client, founder, make_user, database):
     assert earned["available_minor"] == 50_000
     assert earned["paid_out_minor"] == 0
     assert_reconciled(database)
+
+
+def test_award_requires_verified_merge(client, founder, make_user, github):
+    contributor = make_user()
+    bounty = open_bounty(client, founder)
+    claim = client.post(
+        f"/v1/bounties/{bounty['id']}/claims", headers=contributor.headers, json={"pr_url": PR}
+    ).json()
+    early = client.post(
+        f"/v1/council/bounty-claims/{claim['id']}/award", headers=founder.headers, json={}
+    )
+    assert early.json()["error"]["code"] == "claim_not_verified"
+
+    github.unmerged.add(42)
+    github.without_code.add(42)
+    result = client.post(
+        f"/v1/bounty-claims/{claim['id']}/verify", headers=contributor.headers
+    ).json()
+    assert result["verified_at"] is None
+    assert "not merged" in result["verification_error"]
+    assert claim["claim_code"] in result["verification_error"]
+
+    github.unmerged.clear()
+    github.without_code.clear()
+    verify(client, claim, contributor)
+    awarded = client.post(
+        f"/v1/council/bounty-claims/{claim['id']}/award", headers=founder.headers, json={}
+    )
+    assert awarded.status_code == 200
+
+
+def test_verification_rejects_other_repositories_and_missing_prs(
+    client, founder, make_user, github
+):
+    contributor = make_user()
+    bounty = open_bounty(client, founder)
+    claim = client.post(
+        f"/v1/bounties/{bounty['id']}/claims", headers=contributor.headers, json={"pr_url": PR}
+    ).json()
+    github.base_repository = "someone/fork"
+    result = client.post(
+        f"/v1/bounty-claims/{claim['id']}/verify", headers=contributor.headers
+    ).json()
+    assert "targets someone/fork" in result["verification_error"]
+    github.base_repository = None
+    github.missing.add(42)
+    result = client.post(
+        f"/v1/bounty-claims/{claim['id']}/verify", headers=contributor.headers
+    ).json()
+    assert "does not exist" in result["verification_error"]
+
+
+def test_only_claimant_or_founder_verifies(client, founder, make_user):
+    contributor, stranger = make_user(), make_user()
+    bounty = open_bounty(client, founder)
+    claim = client.post(
+        f"/v1/bounties/{bounty['id']}/claims", headers=contributor.headers, json={"pr_url": PR}
+    ).json()
+    response = client.post(f"/v1/bounty-claims/{claim['id']}/verify", headers=stranger.headers)
+    assert response.status_code == 403
+    assert (
+        client.post(f"/v1/bounty-claims/{claim['id']}/verify", headers=founder.headers).status_code
+        == 200
+    )
+
+
+def test_github_outage_is_an_error_not_a_verdict(client, founder, make_user, github):
+    from agora.bounties.github import GitHubUnavailable
+
+    def down(repository, number):
+        raise GitHubUnavailable("GitHub rate limit reached; try again later")
+
+    contributor = make_user()
+    bounty = open_bounty(client, founder)
+    claim = client.post(
+        f"/v1/bounties/{bounty['id']}/claims", headers=contributor.headers, json={"pr_url": PR}
+    ).json()
+    github.fetch = down
+    response = client.post(f"/v1/bounty-claims/{claim['id']}/verify", headers=contributor.headers)
+    assert response.status_code == 503
+    assert response.json()["error"]["code"] == "github_unavailable"

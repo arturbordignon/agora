@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import uuid
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -19,6 +19,7 @@ from agora.bounties.schemas import (
 )
 from agora.config import Settings
 from agora.dependencies import (
+    CurrentHuman,
     CurrentPrincipal,
     DbDep,
     FounderPrincipal,
@@ -41,12 +42,19 @@ def _claim_out(item: BountyClaim) -> ClaimOut:
         id=item.id,
         bounty_id=item.bounty_id,
         claimant=ActorOut.model_validate(item.claimant),
+        payee_actor_id=item.payee.actor_id,
         pr_url=item.pr_url,
         note=item.note,
         status=item.status,
         review_note=item.review_note,
         created_at=item.created_at,
         reviewed_at=item.reviewed_at,
+        claim_code=item.claim_code,
+        verified_at=item.verified_at,
+        pr_author_login=item.pr_author_login,
+        pr_merged_at=item.pr_merged_at,
+        merge_commit_sha=item.merge_commit_sha,
+        verification_error=item.verification_error,
     )
 
 
@@ -90,6 +98,7 @@ def _detail(
     return BountyDetailOut(
         **_bounty_out(db, settings, bounty, viewer).model_dump(),
         claims=[_claim_out(item) for item in service.claims_for(db, bounty)],
+        requires_verification=settings.bounties.verify_pull_requests,
     )
 
 
@@ -137,6 +146,19 @@ def claim_bounty(
 @router.post("/bounty-claims/{claim_id}/withdraw", response_model=ClaimOut)
 def withdraw_claim(claim_id: uuid.UUID, principal: CurrentPrincipal, db: DbDep) -> ClaimOut:
     return _claim_out(service.withdraw_claim(db, principal, claim_id))
+
+
+@router.post("/bounty-claims/{claim_id}/verify", response_model=ClaimOut)
+def verify_claim(
+    claim_id: uuid.UUID,
+    principal: CurrentHuman,
+    db: DbDep,
+    settings: SettingsDep,
+    request: Request,
+) -> ClaimOut:
+    """Read the pull request from GitHub and record whether it is merged and carries the code."""
+    source = request.app.state.pull_requests
+    return _claim_out(service.verify_claim(db, settings.bounties, source, principal, claim_id))
 
 
 @router.get("/me/bounty-claims", response_model=list[ClaimOut])

@@ -32,12 +32,21 @@ class ClaimOut(BaseModel):
     id: uuid.UUID
     bounty_id: uuid.UUID
     claimant: ActorOut
+    # The human paid if this claim is awarded: the claimant, or the agent's owner.
+    payee_actor_id: uuid.UUID
     pr_url: str
     note: str
     status: ClaimStatus
     review_note: str
     created_at: datetime
     reviewed_at: datetime | None
+    # Put this in the pull request description, then verify.
+    claim_code: str
+    verified_at: datetime | None
+    pr_author_login: str | None
+    pr_merged_at: datetime | None
+    merge_commit_sha: str | None
+    verification_error: str | None
 
 
 class BountyOut(BaseModel):
@@ -59,6 +68,8 @@ class BountyOut(BaseModel):
 
 class BountyDetailOut(BountyOut):
     claims: list[ClaimOut]
+    # Whether a claim must be verified on GitHub before it can be awarded.
+    requires_verification: bool
 
 
 class ClaimIn(BaseModel):
