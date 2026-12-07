@@ -16,14 +16,15 @@ from __future__ import annotations
 from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends, Request
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
 
 from agora.config import Settings
-from agora.database.base import utcnow
-from agora.errors import Forbidden, StepUpRequired, Unauthenticated
+from agora.errors import Forbidden, Unauthenticated
+from agora.governance.authority import ensure_founder
 from agora.identity import service as identity
 from agora.identity.principal import Principal
+from agora.payments.providers.base import PaymentProvider
 
 SESSION_COOKIE = "agora_session"
 CLIENT_HEADER = "x-agora-client"
@@ -40,7 +41,21 @@ def db_session(request: Request) -> Iterator[Session]:
         yield session
 
 
+def get_payment_provider(request: Request) -> PaymentProvider | None:
+    provider: PaymentProvider | None = request.app.state.payment_provider
+    return provider
+
+
+def idempotency_key(
+    key: Annotated[str, Header(alias="Idempotency-Key", min_length=8, max_length=120)],
+) -> str:
+    """Required on requests that create payments or payouts, so retries are safe."""
+    return key
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
+ProviderDep = Annotated[PaymentProvider | None, Depends(get_payment_provider)]
+IdempotencyKey = Annotated[str, Depends(idempotency_key)]
 DbDep = Annotated[Session, Depends(db_session)]
 
 
@@ -92,10 +107,7 @@ def require_founder(principal: CurrentHuman) -> Principal:
     Authorization is decided here, on the server, from the database role grant.
     Hiding buttons in the web app is cosmetic.
     """
-    if not principal.is_founder:
-        raise Forbidden("only the platform founder can do this", code="founder_only")
-    if principal.step_up_until is None or principal.step_up_until <= utcnow():
-        raise StepUpRequired("confirm your password and two-factor code to continue")
+    ensure_founder(principal)
     return principal
 
 

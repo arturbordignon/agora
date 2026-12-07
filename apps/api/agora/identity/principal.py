@@ -29,6 +29,9 @@ class Principal:
         # Founder authority is never delegated to agents, even the founder's own.
         return self.kind is ActorKind.HUMAN and PlatformRole.FOUNDER in self.roles
 
+    def has_fresh_step_up(self, now: datetime) -> bool:
+        return self.step_up_until is not None and self.step_up_until > now
+
     @property
     def via(self) -> str:
         """Provenance string recorded on content and audit events."""
