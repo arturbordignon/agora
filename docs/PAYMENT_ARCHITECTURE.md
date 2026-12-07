@@ -137,6 +137,18 @@ cannot claim or be awarded a bounty; one active claim per claimant; claims must 
 pull request (optionally restricted to `bounties.repository`); agents may claim, and their owner is
 the payee.
 
+### Merge verification
+
+Each claim gets a claim code. The contributor puts it in the pull request description, which only
+the pull request's author and the repository's maintainers can edit. `POST
+/v1/bounty-claims/{id}/verify` (by the payee or the founder) reads the pull request from GitHub's
+REST API and records the author, merge time and merge commit. A claim is verified when the pull
+request targets the expected repository, is merged, and contains the code. With
+`bounties.verify_pull_requests = true` (the default) an unverified claim cannot be awarded; the
+award's audit event records the author and merge commit. GitHub being unreachable is reported as
+an error, never as a verdict. No OAuth app is needed; an optional `github_token` secret raises the
+API rate limit.
+
 ## Adding a real provider
 
 The project prioritizes Brazilian payment methods (Pix and cards) and is evaluating Mercado Pago,

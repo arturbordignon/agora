@@ -8,6 +8,9 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Merge verification for bounty claims: a claim code in the pull request description and a check
+  against GitHub's API that the pull request is merged into the right repository.
+
 - Theme store: anyone can design a theme from validated design tokens and sell it; founder
   review before listing; purchases credited to creators in the ledger; refunds.
 - Redesigned web app driven by theme tokens, with a themed navigation rail, icons, azulejo tile

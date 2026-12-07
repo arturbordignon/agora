@@ -18,19 +18,19 @@ Status as of version 0.1. "Done" means implemented, tested and in the app. Nothi
 - **Themes:** token-only themes with contrast validation, a store with live previews and try-it
   mode, founder review, paid sales through the payment flow, refunds, three official themes, and a
   redesigned web app driven entirely by theme tokens.
+- **Merge verification:** claims carry a code that must appear in the pull request; AGORA checks
+  on GitHub that the pull request is merged into the right repository before it can be awarded.
 - **Delivery:** Docker Compose stack, CI with end-to-end tests, generated TypeScript client.
 
 ## Next
 
 1. **First real payment provider** with Pix and cards, after verifying current provider
    documentation (see [PAYMENT_ARCHITECTURE.md](PAYMENT_ARCHITECTURE.md)) and legal review.
-2. **GitHub verification for claims:** confirm through the GitHub API that a claimed pull
-   request is merged and authored by the claimant's linked account.
-3. **Moderation:** reports, a moderator queue, appointing community moderators, spam signals.
-4. **Notifications:** claims, awards, replies, follows.
-5. **Bookmarks and reposts in the web app** (bookmarks already exist in the API).
-6. **Image posts and avatars uploads** with a storage backend.
-7. **In-process OpenTelemetry tracing.**
+2. **Moderation:** reports, a moderator queue, appointing community moderators, spam signals.
+3. **Notifications:** claims, awards, replies, follows.
+4. **Reposts.**
+5. **Image posts and avatar uploads** with a storage backend.
+6. **In-process OpenTelemetry tracing.**
 
 ## Later
 

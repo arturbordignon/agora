@@ -4,8 +4,9 @@
 
 ## Bounty
 
-<!-- If this pull request is for a bounty, link the bounty page. Claim it in the app with this
-pull request's URL. Leave empty otherwise. -->
+<!-- If this pull request is for a bounty, link the bounty page and paste the claim code AGORA
+showed you (agora-claim-...). AGORA reads it back from this description to verify the claim.
+Leave empty otherwise. -->
 
 ## How it was tested
 

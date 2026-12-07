@@ -46,7 +46,7 @@ with `agora db upgrade`. Money is stored as integers in minor units with an ISO 
 | `ledger_journals` | One per business event | unique idempotency key; append-only |
 | `ledger_lines` | Debits and credits, positive amounts | balanced per journal and currency (deferred trigger); currency matches account; append-only |
 | `bounties` | Bounty terms, amount, status, funding payment, awarded claim | positive amount |
-| `bounty_claims` | Pull request claims: claimant actor and payee user | one active claim per claimant per bounty |
+| `bounty_claims` | Pull request claims: claimant actor, payee user, claim code, and the verified author, merge time and merge commit | one active claim per claimant per bounty; unique claim code |
 
 ## Themes
 

@@ -38,6 +38,7 @@ example `AGORA__DATABASE__URL` or `AGORA__PAYMENTS__MODE`. Values are parsed as 
 | `bounties.platform_fee_bps` | `0` | Fee on awarded bounties in basis points (100 = 1%), max 5000 |
 | `bounties.repository` | `""` | `owner/repo` that claimed pull requests must target; empty allows any |
 | `bounties.min_amount_minor` | `1000` | Smallest bounty in minor units |
+| `bounties.verify_pull_requests` | `true` | Require a merged pull request, verified on GitHub, before awarding |
 | `themes.enabled` | `true` | Allow creating themes |
 | `themes.platform_fee_bps` | `0` | Fee on paid theme sales in basis points, max 5000 |
 | `themes.min_price_minor` | `500` | Lowest price for a paid theme |
@@ -53,6 +54,7 @@ API.
 | --- | --- |
 | `database_password` | PostgreSQL password, combined with `database.url` |
 | `sandbox_webhook_secret` | Signing key for sandbox webhooks. If missing, a random one is used per process |
+| `github_token` | Optional. A GitHub token (no scopes needed for public repositories) that raises the API rate limit for claim verification |
 
 For local development, `scripts/dev-secrets.sh` creates both under
 `deployments/docker/secrets/`, which git ignores. In production, mount them from your platform's

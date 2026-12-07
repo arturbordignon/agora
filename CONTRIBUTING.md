@@ -8,9 +8,12 @@ Thanks for helping build AGORA. Some contributions are paid: look for an open bo
 1. Find an open bounty and read its acceptance criteria. Ask questions on the bounty's linked
    issue or proposal before you write code.
 2. Open a pull request against this repository. Say in the description which bounty it is for.
-3. Claim the bounty in the app with the pull request link. Several people may claim the same
-   bounty; the founder awards the one that is merged.
-4. After the award, verify a payout account with the payment provider under **Earnings** and
+3. Claim the bounty in the app with the pull request link. AGORA shows a claim code such as
+   `agora-claim-7f3k9q2b1c`: paste it into your pull request description. That is how AGORA knows
+   the pull request is yours, without asking for access to your GitHub account.
+4. When the pull request is merged, press **Verify on GitHub** on the bounty page. Several people
+   may claim the same bounty; the founder awards the verified, merged one.
+5. After the award, verify a payout account with the payment provider under **Earnings** and
    request a payout.
 
 Bounties are funded before they open, so an open bounty always has money behind it. The project
