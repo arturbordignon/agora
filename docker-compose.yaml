@@ -1,7 +1,12 @@
-# Local stack: PostgreSQL, the API and the web app.
-#   ./scripts/dev-secrets.sh      # once: create secret files
-#   docker compose up --build
-# Only `db` is needed when running the API and web app on the host (make dev).
+# AGORA on one machine: PostgreSQL, the API and the web app.
+#
+#   ./scripts/dev-secrets.sh        # once: create secret files
+#   docker compose up --build       # then open http://localhost:8480
+#
+# Set AGORA_WEB_PORT to publish on another port (and update web_origin and
+# public_url in deployments/docker/agora.toml to match).
+#
+# For development on the host, start only the database: docker compose up -d db
 
 name: agora
 
@@ -28,6 +33,42 @@ services:
       interval: 3s
       timeout: 3s
       retries: 20
+
+  migrate:
+    image: agora/api:local
+    build:
+      context: .
+      dockerfile: deployments/docker/api.Dockerfile
+    command: ["db", "upgrade"]
+    volumes:
+      - ./deployments/docker/agora.toml:/etc/agora/agora.toml:ro
+    secrets: [database_password]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    image: agora/api:local
+    build:
+      context: .
+      dockerfile: deployments/docker/api.Dockerfile
+    volumes:
+      - ./deployments/docker/agora.toml:/etc/agora/agora.toml:ro
+    secrets: [database_password, sandbox_webhook_secret]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    image: agora/web:local
+    build:
+      context: .
+      dockerfile: deployments/docker/web.Dockerfile
+    ports:
+      - "127.0.0.1:${AGORA_WEB_PORT:-8480}:8080"
+    depends_on:
+      api:
+        condition: service_healthy
 
 volumes:
   db-data:

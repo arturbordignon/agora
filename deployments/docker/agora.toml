@@ -1,0 +1,28 @@
+# Configuration used by docker-compose.yaml. It contains no secrets: those are
+# Docker secrets mounted under /run/secrets. See docs/configuration.md.
+
+secrets_dir = "/run/secrets"
+
+[server]
+host = "0.0.0.0"
+port = 8000
+public_url = "http://localhost:8480"
+web_origin = "http://localhost:8480"
+log_format = "json"
+
+[database]
+url = "postgresql+psycopg://agora@db:5432/agora"
+
+[auth]
+# Set to true when serving over HTTPS.
+cookie_secure = false
+
+[payments]
+mode = "sandbox"
+provider = "sandbox"
+default_currency = "BRL"
+
+[bounties]
+enabled = true
+platform_fee_bps = 0
+repository = ""
