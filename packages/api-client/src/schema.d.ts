@@ -746,7 +746,12 @@ export interface paths {
         /** My Payouts */
         get: operations["my_payouts_v1_me_payouts_get"];
         put?: never;
-        /** Request Payout */
+        /**
+         * Request Payout
+         * @description Pay out everything available in a currency: one transfer per earning.
+         *
+         *     Safe to retry: each transfer's idempotency key comes from the earning it pays.
+         */
         post: operations["request_payout_v1_me_payouts_post"];
         delete?: never;
         options?: never;
@@ -1789,6 +1794,8 @@ export interface components {
              * Format: uuid
              */
             payment_id: string;
+            /** Provider */
+            provider: string;
             status: components["schemas"]["PaymentStatus"];
         };
         /** HTTPValidationError */
@@ -3917,9 +3924,7 @@ export interface operations {
     request_payout_v1_me_payouts_post: {
         parameters: {
             query?: never;
-            header: {
-                "Idempotency-Key": string;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -3935,7 +3940,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PayoutOut"];
+                    "application/json": components["schemas"]["PayoutOut"][];
                 };
             };
             /** @description Validation Error */

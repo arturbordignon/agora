@@ -1347,12 +1347,17 @@
             "title": "Payment Id",
             "type": "string"
           },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
           "status": {
             "$ref": "#/components/schemas/PaymentStatus"
           }
         },
         "required": [
           "payment_id",
+          "provider",
           "status",
           "livemode",
           "checkout_url"
@@ -5229,20 +5234,8 @@
         ]
       },
       "post": {
+        "description": "Pay out everything available in a currency: one transfer per earning.\n\nSafe to retry: each transfer's idempotency key comes from the earning it pays.",
         "operationId": "request_payout_v1_me_payouts_post",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "Idempotency-Key",
-            "required": true,
-            "schema": {
-              "maxLength": 120,
-              "minLength": 8,
-              "title": "Idempotency-Key",
-              "type": "string"
-            }
-          }
-        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5258,7 +5251,11 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PayoutOut"
+                  "items": {
+                    "$ref": "#/components/schemas/PayoutOut"
+                  },
+                  "title": "Response Request Payout V1 Me Payouts Post",
+                  "type": "array"
                 }
               }
             },
