@@ -66,7 +66,7 @@ test("a merged pull request becomes earnings", async ({ browser }) => {
   await founderPage.reload();
   await founderPage.getByLabel("Review note").fill("Merged.");
   await founderPage.getByRole("button", { name: "Award bounty" }).click();
-  await expect(founderPage.getByText("Accepted: Merged.")).toBeVisible();
+  await expect(founderPage.getByText("Review: Merged.")).toBeVisible();
 
   // The award shows in the contributor's earnings, but is not withdrawable yet.
   await contributorPage.goto("/earnings");

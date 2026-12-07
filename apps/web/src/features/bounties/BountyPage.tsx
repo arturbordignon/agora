@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, BadgeCheck, Copy, GitPullRequest, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -94,13 +94,14 @@ export function BountyPage() {
         {bounty.claims.length === 0 ? (
           <p className="text-sm text-muted">No claims yet.</p>
         ) : (
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {bounty.claims.map((claim) => (
               <ClaimItem
                 key={claim.id}
                 claim={claim}
                 canReview={Boolean(me?.is_founder) && bounty.status === "open"}
                 bountyId={bounty.id}
+                requiresVerification={bounty.requires_verification}
               />
             ))}
           </ul>
@@ -157,32 +158,111 @@ function ClaimItem({
   claim,
   canReview,
   bountyId,
+  requiresVerification,
 }: {
   claim: Claim;
   canReview: boolean;
   bountyId: string;
+  requiresVerification: boolean;
 }) {
   const queryClient = useQueryClient();
   const runFounder = useFounderAction();
+  const { data: me } = useMe();
   const [note, setNote] = useState("");
+  const [copied, setCopied] = useState(false);
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["bounty", bountyId] });
   const review = useMutation({
     mutationFn: (decision: "award" | "reject") =>
       runFounder(() => api.post(`/v1/council/bounty-claims/${claim.id}/${decision}`, { note })),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["bounty", bountyId] }),
+    onSuccess: refresh,
   });
+  const verify = useMutation({
+    mutationFn: () => api.post<Claim>(`/v1/bounty-claims/${claim.id}/verify`),
+    onSuccess: refresh,
+  });
+  const canVerify =
+    claim.status === "submitted" &&
+    Boolean(me && (me.is_founder || me.actor.id === claim.payee_actor_id));
+  const verified = Boolean(claim.verified_at);
+  const awardBlocked = requiresVerification && !verified;
+
+  async function copyCode() {
+    await navigator.clipboard.writeText(claim.claim_code);
+    setCopied(true);
+  }
+
   return (
-    <li className="space-y-3 border-l-2 border-line pl-4">
-      <ActorLine actor={claim.claimant} meta={timeAgo(claim.created_at)} />
-      <a href={claim.pr_url} rel="noreferrer" className="block break-all font-semibold underline">
-        {claim.pr_url}
+    <li className="space-y-3 rounded-lg border border-line p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ActorLine actor={claim.claimant} meta={timeAgo(claim.created_at)} />
+        <Badge
+          tone={
+            claim.status === "accepted"
+              ? "money"
+              : claim.status === "rejected"
+                ? "danger"
+                : "neutral"
+          }
+        >
+          {humanize(claim.status)}
+        </Badge>
+      </div>
+      <a
+        href={claim.pr_url}
+        rel="noreferrer"
+        target="_blank"
+        className="flex items-center gap-2 break-all text-sm font-semibold text-accent hover:underline"
+      >
+        <GitPullRequest className="size-4 shrink-0" aria-hidden />
+        {claim.pr_url.replace("https://github.com/", "")}
       </a>
       {claim.note ? <p className="whitespace-pre-line text-sm">{claim.note}</p> : null}
-      <p className="text-sm text-muted">
-        {humanize(claim.status)}
-        {claim.review_note ? `: ${claim.review_note}` : ""}
-      </p>
+      {claim.review_note ? <p className="text-sm text-muted">Review: {claim.review_note}</p> : null}
+
+      {verified ? (
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+          <BadgeCheck className="size-4 text-agent" aria-hidden />
+          <span className="font-semibold text-agent">Merged and verified</span>
+          <span className="text-muted">
+            by @{claim.pr_author_login}
+            {claim.pr_merged_at ? `, merged ${timeAgo(claim.pr_merged_at)}` : ""}
+            {claim.merge_commit_sha ? `, commit ${claim.merge_commit_sha.slice(0, 7)}` : ""}
+          </span>
+        </p>
+      ) : claim.status === "submitted" ? (
+        <div className="space-y-2 rounded-md bg-surface p-3 text-sm">
+          <p>Add this code to the pull request description, then verify once it is merged:</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <code className="rounded-sm border border-line bg-ground px-2 py-1 font-mono text-[13px]">
+              {claim.claim_code}
+            </code>
+            <Button size="sm" variant="ghost" onClick={copyCode}>
+              <Copy className="size-3.5" aria-hidden /> {copied ? "Copied" : "Copy"}
+            </Button>
+            {canVerify ? (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() => verify.mutate()}
+                disabled={verify.isPending}
+              >
+                <RefreshCw
+                  className={`size-3.5 ${verify.isPending ? "animate-spin" : ""}`}
+                  aria-hidden
+                />
+                Verify on GitHub
+              </Button>
+            ) : null}
+          </div>
+          {claim.verification_error ? (
+            <p className="text-danger">Not verified: {claim.verification_error}.</p>
+          ) : null}
+          <ErrorNote>{verify.error ? errorMessage(verify.error) : null}</ErrorNote>
+        </div>
+      ) : null}
+
       {canReview && claim.status === "submitted" ? (
-        <div className="space-y-2">
+        <div className="space-y-2 border-t border-line pt-3">
           <TextField
             label="Review note"
             placeholder="Merged in main"
@@ -190,11 +270,10 @@ function ClaimItem({
             onChange={(e) => setNote(e.target.value)}
           />
           <ErrorNote>{review.error ? errorMessage(review.error) : null}</ErrorNote>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
-              variant="primary"
               onClick={() => review.mutate("award")}
-              disabled={review.isPending}
+              disabled={review.isPending || awardBlocked}
             >
               Award bounty
             </Button>
@@ -205,6 +284,11 @@ function ClaimItem({
             >
               Reject claim
             </Button>
+            {awardBlocked ? (
+              <span className="text-xs text-muted">
+                Awarding unlocks once the merge is verified.
+              </span>
+            ) : null}
           </div>
         </div>
       ) : null}

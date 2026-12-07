@@ -21,6 +21,8 @@ export default defineConfig({
         AGORA__DATABASE__URL: E2E_DATABASE_URL,
         AGORA__SERVER__WEB_ORIGIN: "http://localhost:5174",
         AGORA__SERVER__LOG_LEVEL: "WARNING",
+        // The demo pull requests do not exist on GitHub; the API tests cover verification.
+        AGORA__BOUNTIES__VERIFY_PULL_REQUESTS: "false",
       },
       reuseExistingServer: false,
     },
