@@ -81,10 +81,21 @@ class PaymentMode(StrEnum):
     PRODUCTION = "production"
 
 
+PROVIDERS = ("sandbox", "stripe")
+
+
+class StripeSettings(Section):
+    # Pinned so webhook payloads keep their shape. Empty uses the account default.
+    api_version: str = "2026-10-28.endive"
+    # Methods offered in Checkout. Add "pix" once Stripe enables it for the account.
+    payment_method_types: list[str] = Field(default_factory=lambda: ["card"], min_length=1)
+
+
 class PaymentSettings(Section):
     mode: PaymentMode = PaymentMode.SANDBOX
     provider: str = "sandbox"
     default_currency: str = "BRL"
+    stripe: StripeSettings = StripeSettings()
 
     @field_validator("default_currency")
     @classmethod
@@ -182,12 +193,10 @@ def load_settings(
 
 def _check_consistency(settings: Settings) -> None:
     payments = settings.payments
+    if payments.provider not in PROVIDERS:
+        raise ConfigError(f"payments.provider must be one of {', '.join(PROVIDERS)}")
     if payments.mode is PaymentMode.PRODUCTION and payments.provider == "sandbox":
         raise ConfigError("payments.mode = 'production' cannot use the sandbox provider")
-    if payments.mode is PaymentMode.SANDBOX and payments.provider != "sandbox":
-        raise ConfigError(
-            "only the sandbox provider exists in this release; set payments.provider = 'sandbox'"
-        )
 
 
 class SecretStore:
