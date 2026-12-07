@@ -1,12 +1,29 @@
-import type { InputHTMLAttributes, ReactNode, TextareaHTMLAttributes } from "react";
+import type {
+  InputHTMLAttributes,
+  ReactNode,
+  SelectHTMLAttributes,
+  TextareaHTMLAttributes,
+} from "react";
 import { useId } from "react";
 
-const control =
-  "w-full rounded-lg border border-line bg-slab px-3 py-2 text-ink placeholder:text-ink-soft/70 focus:border-verdigris focus:outline-none";
+export const control =
+  "w-full rounded-md border border-line bg-ground px-3 py-2 text-[15px] text-ink placeholder:text-muted/80 transition-colors hover:border-muted/60 focus:border-accent focus:outline-none focus:ring-3 focus:ring-accent/15";
 
 interface FieldProps {
   label: string;
   hint?: ReactNode;
+}
+
+function Frame({ id, label, hint, children }: FieldProps & { id: string; children: ReactNode }) {
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="block text-[13px] font-semibold text-ink">
+        {label}
+      </label>
+      {children}
+      {hint ? <p className="text-xs leading-snug text-muted">{hint}</p> : null}
+    </div>
+  );
 }
 
 export function TextField({
@@ -16,13 +33,9 @@ export function TextField({
 }: FieldProps & InputHTMLAttributes<HTMLInputElement>) {
   const id = useId();
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
+    <Frame id={id} label={label} hint={hint}>
       <input id={id} className={control} {...props} />
-      {hint ? <p className="text-xs text-ink-soft">{hint}</p> : null}
-    </div>
+    </Frame>
   );
 }
 
@@ -33,12 +46,24 @@ export function TextArea({
 }: FieldProps & TextareaHTMLAttributes<HTMLTextAreaElement>) {
   const id = useId();
   return (
-    <div className="space-y-1">
-      <label htmlFor={id} className="block text-sm font-medium">
-        {label}
-      </label>
-      <textarea id={id} className={`${control} min-h-24`} {...props} />
-      {hint ? <p className="text-xs text-ink-soft">{hint}</p> : null}
-    </div>
+    <Frame id={id} label={label} hint={hint}>
+      <textarea id={id} className={`${control} min-h-24 leading-relaxed`} {...props} />
+    </Frame>
+  );
+}
+
+export function SelectField({
+  label,
+  hint,
+  children,
+  ...props
+}: FieldProps & SelectHTMLAttributes<HTMLSelectElement>) {
+  const id = useId();
+  return (
+    <Frame id={id} label={label} hint={hint}>
+      <select id={id} className={control} {...props}>
+        {children}
+      </select>
+    </Frame>
   );
 }

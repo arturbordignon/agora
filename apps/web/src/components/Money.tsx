@@ -1,6 +1,6 @@
 import { formatMoney } from "../lib/format";
 
-const sizes = { sm: "text-base", md: "text-2xl", lg: "text-5xl" };
+const sizes = { sm: "text-[15px]", md: "text-2xl", lg: "text-5xl" };
 
 export function Money({
   minor,
