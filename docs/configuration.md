@@ -38,6 +38,10 @@ example `AGORA__DATABASE__URL` or `AGORA__PAYMENTS__MODE`. Values are parsed as 
 | `bounties.platform_fee_bps` | `0` | Fee on awarded bounties in basis points (100 = 1%), max 5000 |
 | `bounties.repository` | `""` | `owner/repo` that claimed pull requests must target; empty allows any |
 | `bounties.min_amount_minor` | `1000` | Smallest bounty in minor units |
+| `themes.enabled` | `true` | Allow creating themes |
+| `themes.platform_fee_bps` | `0` | Fee on paid theme sales in basis points, max 5000 |
+| `themes.min_price_minor` | `500` | Lowest price for a paid theme |
+| `themes.max_price_minor` | `50000` | Highest price for a paid theme |
 
 ## Secrets
 

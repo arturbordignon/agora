@@ -42,6 +42,7 @@ messages are for people. Validation errors use FastAPI's standard 422 shape.
 | Bounties | `GET /bounties`, `/bounties/{id}`; `POST /bounties/{id}/claims`; `POST /bounty-claims/{id}/withdraw`; `GET /me/bounty-claims` |
 | Earnings | `GET /me/earnings`; `POST /me/payout-account`; `GET`, `POST /me/payouts` (`Idempotency-Key` required) |
 | Founder | `POST /council/proposals/{id}/transition`; `POST /council/bounties`, `/council/bounties/{id}/fund` (`Idempotency-Key`), `/council/bounties/{id}/cancel`; `POST /council/bounty-claims/{id}/award`, `/reject`; `GET /council/overview`, `/council/reconciliation`, `/council/audit`; `GET /council/transitions` (public) |
+| Themes | `GET /themes/schema`; `POST /themes/validate`; `GET /theme` (the caller's current theme); `PUT /me/theme`; `GET`, `POST /themes`; `GET`, `PATCH /themes/{slug}`; `POST /themes/{slug}/submit`, `/duplicate`, `/acquire` (`Idempotency-Key` for paid themes); `GET /me/themes`, `/me/theme-sales`; founder: `GET /council/themes`, `POST /council/themes/{slug}/review`, `/delist`, `POST /council/theme-purchases/{id}/refund` |
 | Payments | `POST /webhooks/{provider}` (signature authenticated) |
 | Sandbox only | `GET /sandbox/checkouts/{id}`; `POST /sandbox/checkouts/{id}/complete`, `/sandbox/refunds/{payment_id}/complete`, `/sandbox/payouts/{id}/complete`, `/sandbox/payout-account/complete` |
 

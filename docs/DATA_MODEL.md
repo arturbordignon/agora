@@ -48,6 +48,16 @@ with `agora db upgrade`. Money is stored as integers in minor units with an ISO 
 | `bounties` | Bounty terms, amount, status, funding payment, awarded claim | positive amount |
 | `bounty_claims` | Pull request claims: claimant actor and payee user | one active claim per claimant per bounty |
 
+## Themes
+
+| Table | Purpose | Key constraints |
+| --- | --- | --- |
+| `themes` | Name, validated tokens, price, status, trust level, creator and payee | official themes have no creator; non-negative price |
+| `theme_licenses` | Who may use which theme, and how they got it | one active license per person per theme |
+| `theme_purchases` | Price, fee and payee fixed at checkout; status follows provider events | positive price |
+
+`users.active_theme_id` stores each person's chosen theme.
+
 ## Accountability
 
 `identity.service.accountable_users()` maps every actor to its accountable human: the user for a

@@ -37,6 +37,9 @@ AGORA is pre-1.0. Only the latest commit on `main` receives fixes.
 - **Integrity:** the audit log, ledger and webhook log are append-only and ledger journals must
   balance, enforced by PostgreSQL triggers. A database superuser can still disable triggers;
   restrict that role.
+- **Themes are data, not code.** The server accepts only known colour keys as `#rrggbb` values
+  and fonts, corners and densities from closed lists. Theme CSS, JavaScript, URLs and font files
+  are rejected, so a theme cannot load remote resources, track people or change behaviour.
 - **Secrets** live in files or a secret manager, never in `agora.toml` or the repository.
 
 ## Deployment checklist

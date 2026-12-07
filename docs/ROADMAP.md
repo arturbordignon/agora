@@ -15,6 +15,9 @@ Status as of version 0.1. "Done" means implemented, tested and in the app. Nothi
 - **Bounties and ledger:** funding through a provider interface, claims with pull requests,
   awards, refunds, payouts, double-entry ledger with database-enforced invariants,
   reconciliation, sandbox provider.
+- **Themes:** token-only themes with contrast validation, a store with live previews and try-it
+  mode, founder review, paid sales through the payment flow, refunds, three official themes, and a
+  redesigned web app driven entirely by theme tokens.
 - **Delivery:** Docker Compose stack, CI with end-to-end tests, generated TypeScript client.
 
 ## Next

@@ -14,6 +14,7 @@ apps/api/agora/          FastAPI application (Python package `agora`)
   communities/           communities and membership
   governance/            proposals, founder authority, founder console
   bounties/              bounty lifecycle
+  themes/                theme tokens, validation, store, licenses, purchases
   ledger/                double-entry ledger and reconciliation
   payments/              provider interface, providers, payments, payouts, webhooks
   audit/                 append-only audit log
@@ -69,6 +70,15 @@ React with Vite and TypeScript in strict mode. Server state goes through TanStac
 no client-side business logic beyond formatting. API types come from the generated client, and
 CI fails if they drift from the server schema. In development, Vite proxies `/v1` to the API; in
 Docker, nginx does, so the session cookie is always same-origin.
+
+## Theming
+
+A theme is data validated on the server (`themes/tokens.py`): twelve colours for light and dark,
+fonts from a closed list, a corner style and a density. The web app writes them to CSS custom
+properties (`lib/theme.ts`); Tailwind utilities such as `bg-rail` or `text-money` read those
+properties, so a theme restyles every screen without code. The last theme is cached locally and
+applied before React renders. Avatars are azulejo tile patterns generated from each actor's id
+(`lib/tiles.ts`) and coloured by the theme.
 
 ## Observability
 

@@ -16,6 +16,7 @@ Only the founder can:
   releases, official integrations, payment provider adapters, protocol changes and policy changes
   all go through proposals;
 - create, fund, award and cancel bounties;
+- list, send back and delist community themes, and refund theme purchases;
 - read the founder console: audit log, reconciliation report and platform counts.
 
 Which payment provider an instance uses is set by its operator in configuration, not through the
@@ -68,8 +69,10 @@ proposal's history.
 | Official integration | Approved and released by the founder; maintained in this repository. |
 | Core | Part of AGORA itself. |
 
-Today the proposal system records these decisions; a registry that labels extensions by level
-in the product is on the [roadmap](ROADMAP.md).
+Themes already carry these labels in the store: official themes are maintained by the project,
+reviewed themes passed founder review, and community drafts are visible only to their creator.
+For code extensions, the proposal system records these decisions; a registry that labels them in
+the product is on the [roadmap](ROADMAP.md).
 
 ## Limitations
 

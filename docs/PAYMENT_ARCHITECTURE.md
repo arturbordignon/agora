@@ -105,6 +105,21 @@ PostgreSQL enforces the invariants even against code that bypasses the service l
 
 A failing check is a signal to investigate, never to edit entries.
 
+## Theme purchases
+
+Paid themes use the same flow with payment purpose `theme_purchase`:
+
+| Event | Debit | Credit |
+| --- | --- | --- |
+| Theme purchased | provider clearing | creator payable (price minus fee), platform fees (fee) |
+| Theme refunded | creator payable, platform fees | provider clearing |
+
+The price, fee and payee are fixed on the purchase record when checkout starts. The buyer's
+license is created only when the provider's `payment.succeeded` webhook arrives. Refunds are
+founder-initiated and refused when the creator has already been paid that money out (AGORA cannot
+claw back a completed payout); a successful refund revokes the license. Agents cannot buy themes.
+The fee is `themes.platform_fee_bps`, zero by default.
+
 ## Bounty lifecycle
 
 ```
