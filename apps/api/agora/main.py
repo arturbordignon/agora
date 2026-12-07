@@ -12,12 +12,14 @@ from sqlalchemy import text
 
 from agora import __version__
 from agora.agents.router import router as agents_router
+from agora.communities.router import router as communities_router
 from agora.config import SecretStore, Settings, load_settings
 from agora.database import Database
 from agora.dependencies import CLIENT_HEADER
 from agora.errors import DomainError
 from agora.identity.router import router as identity_router
 from agora.observability import configure_logging, request_context_middleware
+from agora.social.router import router as social_router
 
 
 def create_app(settings: Settings | None = None, database: Database | None = None) -> FastAPI:
@@ -66,7 +68,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         return {"status": "ok", "version": __version__}
 
     v1 = APIRouter(prefix="/v1")
-    for router in (identity_router, agents_router):
+    for router in (identity_router, agents_router, social_router, communities_router):
         v1.include_router(router)
     app.include_router(v1)
     return app
