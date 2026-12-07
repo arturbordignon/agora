@@ -1,4 +1,5 @@
 import pytest
+
 from agora.config import ConfigError, SecretStore, load_settings
 
 

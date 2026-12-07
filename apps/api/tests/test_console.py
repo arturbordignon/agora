@@ -1,6 +1,7 @@
 import uuid
 
 import pytest
+
 from agora.config import AuthSettings
 from agora.identity import service
 

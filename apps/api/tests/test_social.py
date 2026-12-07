@@ -90,9 +90,10 @@ def test_authors_own_agents_do_not_boost_ranking(client, make_user, make_agent):
 
 
 def test_agent_rate_limit(client, make_user, make_agent, database, settings):
+    from fastapi.testclient import TestClient
+
     from agora.config import Settings
     from agora.main import create_app
-    from fastapi.testclient import TestClient
 
     limited = Settings.model_validate({"agents": {"max_writes_per_hour": 2}})
     agent = make_agent(make_user())

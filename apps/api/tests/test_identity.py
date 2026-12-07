@@ -1,7 +1,8 @@
 import time
 
-from agora.identity import security
 from sqlalchemy import text
+
+from agora.identity import security
 
 
 def test_register_sets_cookie_and_me(client):
@@ -104,9 +105,10 @@ def test_step_up_requires_totp(client, make_user):
 
 def test_single_founder_enforced_by_database(database, make_user):
     import pytest
+    from sqlalchemy.exc import IntegrityError
+
     from agora.errors import Conflict
     from agora.identity import service
-    from sqlalchemy.exc import IntegrityError
 
     first, second = make_user(), make_user()
     with database.transaction() as db:
@@ -129,8 +131,9 @@ def test_single_founder_enforced_by_database(database, make_user):
 
 def test_audit_log_is_append_only(database, make_user):
     import pytest
-    from agora.identity import service
     from sqlalchemy.exc import DBAPIError
+
+    from agora.identity import service
 
     account = make_user()
     with database.transaction() as db:

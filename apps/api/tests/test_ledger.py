@@ -1,11 +1,12 @@
 import uuid
 
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+
 from agora.errors import DomainError
 from agora.ledger import service as ledger
 from agora.ledger.models import AccountType, Side
-from sqlalchemy import text
-from sqlalchemy.exc import DBAPIError
 
 
 def accounts(db, currency="BRL"):

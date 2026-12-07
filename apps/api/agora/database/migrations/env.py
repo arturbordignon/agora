@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from agora.database import registry  # noqa: F401  (registers every model)
-from agora.database.base import Base
 from alembic import context
 from sqlalchemy import create_engine
+
+from agora.database import registry  # noqa: F401  (registers every model)
+from agora.database.base import Base
 
 config = context.config
 target_metadata = Base.metadata

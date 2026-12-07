@@ -14,6 +14,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+
 from agora.config import DatabaseSettings, Settings
 from agora.database import (
     Database,
@@ -24,8 +27,6 @@ from agora.database.base import Base
 from agora.identity import security
 from agora.identity import service as identity
 from agora.main import create_app
-from fastapi.testclient import TestClient
-from sqlalchemy import text
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 

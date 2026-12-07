@@ -132,10 +132,11 @@ def test_pr_to_payout(client, founder, make_user, database):
 
 
 def test_platform_fee_goes_to_revenue(client, make_user, database, founder):
+    from fastapi.testclient import TestClient
+
     from agora.config import Settings
     from agora.ledger import service as ledger
     from agora.main import create_app
-    from fastapi.testclient import TestClient
 
     settings = Settings.model_validate({"bounties": {"platform_fee_bps": 1000}})
     with TestClient(create_app(settings, database=database)) as fee_client:
@@ -298,9 +299,10 @@ def test_claim_rules(client, founder, make_user, make_agent):
 
 
 def test_repository_restriction(client, founder, make_user, database):
+    from fastapi.testclient import TestClient
+
     from agora.config import Settings
     from agora.main import create_app
-    from fastapi.testclient import TestClient
 
     settings = Settings.model_validate({"bounties": {"repository": "arturbordignon/agora"}})
     with TestClient(create_app(settings, database=database)) as scoped:
