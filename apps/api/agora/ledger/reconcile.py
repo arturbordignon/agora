@@ -47,13 +47,13 @@ def _provider_clearing(db: Session) -> Check:
         select(Payment.provider, Payment.currency, func.sum(Payment.amount_minor))
         .where(Payment.status.in_([PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_PENDING]))
         .group_by(Payment.provider, Payment.currency)
-    ).tuples():
+    ):
         expected[(provider, currency)] += int(total)
     for provider, currency, total in db.execute(
         select(Payout.provider, Payout.currency, func.sum(Payout.amount_minor))
         .where(Payout.status == PayoutStatus.PAID)
         .group_by(Payout.provider, Payout.currency)
-    ).tuples():
+    ):
         expected[(provider, currency)] -= int(total)
     clearing_accounts = db.scalars(
         select(LedgerAccount).where(LedgerAccount.code.startswith("provider:"))
@@ -87,7 +87,7 @@ def _payables_cover_payouts(db: Session) -> Check:
         select(Payout.user_id, Payout.currency, func.sum(Payout.amount_minor))
         .where(Payout.status == PayoutStatus.PROCESSING)
         .group_by(Payout.user_id, Payout.currency)
-    ).tuples()
+    )
     for user_id, currency, total in processing:
         owed = ledger.balance_by_code(db, f"contributor_payable:{user_id}:{currency}")
         if int(total) > owed:

@@ -41,7 +41,7 @@ def _actor_count(db: Session, kind: ActorKind) -> int:
 
 @router.get("/overview", response_model=OverviewOut)
 def overview(principal: FounderPrincipal, db: DbDep, settings: SettingsDep) -> OverviewOut:
-    bounties = db.execute(select(Bounty.status, func.count()).group_by(Bounty.status)).tuples()
+    bounties = db.execute(select(Bounty.status, func.count()).group_by(Bounty.status))
     return OverviewOut(
         humans=_actor_count(db, ActorKind.HUMAN),
         agents=_actor_count(db, ActorKind.AGENT),

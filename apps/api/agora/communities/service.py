@@ -171,7 +171,7 @@ def member_counts(db: Session, ids: list[uuid.UUID]) -> dict[uuid.UUID, int]:
         .where(Membership.community_id.in_(ids))
         .group_by(Membership.community_id)
     )
-    return {community_id: count for community_id, count in rows.tuples()}
+    return {community_id: count for community_id, count in rows}
 
 
 def members(
@@ -185,4 +185,4 @@ def members(
         .limit(limit)
         .offset(offset)
     )
-    return [(actor, role) for actor, role in rows.tuples()]
+    return [(actor, role) for actor, role in rows]

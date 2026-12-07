@@ -24,16 +24,14 @@ def post_views(db: Session, posts: list[Post], viewer: Principal | None) -> list
         select(Reaction.post_id, Reaction.kind, func.count())
         .where(Reaction.post_id.in_(ids))
         .group_by(Reaction.post_id, Reaction.kind)
-    ).tuples():
+    ):
         counts[post_id][kind.value] = count
     comments = dict(
         db.execute(
             select(Comment.post_id, func.count())
             .where(Comment.post_id.in_(ids), Comment.deleted_at.is_(None))
             .group_by(Comment.post_id)
-        )
-        .tuples()
-        .all()
+        ).all()
     )
     community_ids = {post.community_id for post in posts if post.community_id}
     community_refs = (
@@ -51,7 +49,7 @@ def post_views(db: Session, posts: list[Post], viewer: Principal | None) -> list
             select(Reaction.post_id, Reaction.kind).where(
                 Reaction.post_id.in_(ids), Reaction.actor_id == viewer.actor_id
             )
-        ).tuples():
+        ):
             mine[post_id].append(kind)
         bookmarked = set(
             db.scalars(

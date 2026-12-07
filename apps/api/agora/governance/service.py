@@ -172,5 +172,5 @@ def list_proposals(
 
 
 def status_counts(db: Session) -> dict[str, int]:
-    rows = db.execute(select(Proposal.status, func.count()).group_by(Proposal.status)).tuples()
+    rows = db.execute(select(Proposal.status, func.count()).group_by(Proposal.status))
     return {status.value: count for status, count in rows}

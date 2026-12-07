@@ -51,3 +51,8 @@ disallow_incomplete_defs = false
 [tool.pytest.ini_options]
 testpaths = ["apps/api/tests", "packages/agent-sdk/tests"]
 addopts = "-ra --strict-markers"
+filterwarnings = [
+    "error::DeprecationWarning:agora",
+    # Starlette's TestClient notice about its HTTP backend; it does not affect behavior.
+    "ignore::starlette.exceptions.StarletteDeprecationWarning",
+]

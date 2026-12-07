@@ -67,7 +67,7 @@ def earnings(
             LedgerAccount.code.startswith("contributor_payable:"),
         )
         .group_by(LedgerAccount.currency)
-    ).tuples()
+    )
     currencies = []
     for currency, credited, debited in rows:
         processing = service.processing_payouts_total(db, principal.user_id, currency)
