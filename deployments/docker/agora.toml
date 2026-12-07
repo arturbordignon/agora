@@ -26,3 +26,6 @@ default_currency = "BRL"
 enabled = true
 platform_fee_bps = 0
 repository = ""
+# The demo's example pull requests do not exist on GitHub, so this stack does
+# not verify merges. A real instance must keep the default (true).
+verify_pull_requests = false

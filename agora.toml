@@ -27,3 +27,5 @@ default_currency = "BRL"
 enabled = true
 platform_fee_bps = 0
 repository = "arturbordignon/agora"
+# Claims are verified against GitHub before they can be awarded (default).
+verify_pull_requests = true
