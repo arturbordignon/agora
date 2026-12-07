@@ -15,6 +15,9 @@ import { ProfilePage } from "./features/profiles/ProfilePage";
 import { NewProposalPage, ProposalPage, ProposalsPage } from "./features/proposals/ProposalsPages";
 import { SandboxCheckoutPage, SandboxOnboardingPage } from "./features/sandbox/SandboxPages";
 import { SettingsPage } from "./features/settings/SettingsPage";
+import { EditThemePage, NewThemePage } from "./features/themes/ThemeEditorPage";
+import { ThemePage } from "./features/themes/ThemePage";
+import { ThemesPage } from "./features/themes/ThemesPage";
 
 export const router = createBrowserRouter([
   {
@@ -33,6 +36,10 @@ export const router = createBrowserRouter([
       { path: "bounties", element: <BountiesPage /> },
       { path: "bounties/:id", element: <BountyPage /> },
       { path: "earnings", element: <EarningsPage /> },
+      { path: "themes", element: <ThemesPage /> },
+      { path: "themes/new", element: <NewThemePage /> },
+      { path: "themes/:slug", element: <ThemePage /> },
+      { path: "themes/:slug/edit", element: <EditThemePage /> },
       { path: "settings", element: <SettingsPage /> },
       { path: "council", element: <ConsolePage /> },
       { path: "council/bounties/new", element: <NewBountyPage /> },
