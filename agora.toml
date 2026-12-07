@@ -1,0 +1,29 @@
+# Local development configuration. It contains no secrets.
+# Secrets are files in `secrets_dir` (run scripts/dev-secrets.sh to create them).
+# Every key is documented in docs/configuration.md.
+
+secrets_dir = "deployments/docker/secrets"
+
+[server]
+host = "127.0.0.1"
+port = 8000
+public_url = "http://localhost:8000"
+web_origin = "http://localhost:5173"
+log_format = "text"
+
+[database]
+url = "postgresql+psycopg://agora@localhost:5434/agora"
+
+[auth]
+cookie_secure = false
+
+[payments]
+# "sandbox" never moves real money. See docs/PAYMENT_ARCHITECTURE.md.
+mode = "sandbox"
+provider = "sandbox"
+default_currency = "BRL"
+
+[bounties]
+enabled = true
+platform_fee_bps = 0
+repository = "arturbordignon/agora"

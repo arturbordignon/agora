@@ -1,0 +1,33 @@
+# Local stack: PostgreSQL, the API and the web app.
+#   ./scripts/dev-secrets.sh      # once: create secret files
+#   docker compose up --build
+# Only `db` is needed when running the API and web app on the host (make dev).
+
+name: agora
+
+secrets:
+  database_password:
+    file: ./deployments/docker/secrets/database_password
+  sandbox_webhook_secret:
+    file: ./deployments/docker/secrets/sandbox_webhook_secret
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: agora
+      POSTGRES_DB: agora
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_password
+    secrets: [database_password]
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agora -d agora"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  db-data:
