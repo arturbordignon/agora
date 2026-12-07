@@ -8,6 +8,17 @@ All notable changes are recorded here. The format follows
 
 ### Added
 
+- Stripe payment provider: Checkout for bounty funding and theme purchases (cards, Pix when
+  Stripe enables it), Connect onboarding and transfers for payouts, refunds, signed webhooks
+  from account and Connect endpoints, and Stripe fees recorded in the ledger.
+- Earning lots: payouts are made per funding payment, with retry-safe transfer keys, and
+  reconciliation checks earnings against the ledger.
+
+### Changed
+
+- `POST /v1/me/payouts` now pays out every available earning and returns the list of payouts;
+  it no longer takes an `Idempotency-Key` header.
+
 - Merge verification for bounty claims: a claim code in the pull request description and a check
   against GitHub's API that the pull request is merged into the right repository.
 

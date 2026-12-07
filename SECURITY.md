@@ -48,6 +48,8 @@ AGORA is pre-1.0. Only the latest commit on `main` receives fixes.
 - Use a strong, unique `database_password`; do not expose PostgreSQL publicly.
 - Set `sandbox_webhook_secret` or disable payments; never run sandbox and live payments on the
   same database (AGORA refuses to start if you try).
+- With Stripe, keep keys and webhook signing secrets in secret files, use a restricted key where
+  possible, and create both webhook endpoints described in `docs/stripe.md`.
 - Turn on TOTP for the founder account before granting the role.
 - Back up the database, and ship audit events to write-once storage if you need tamper evidence
   beyond PostgreSQL.

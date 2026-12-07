@@ -20,12 +20,15 @@ Status as of version 0.1. "Done" means implemented, tested and in the app. Nothi
   redesigned web app driven entirely by theme tokens.
 - **Merge verification:** claims carry a code that must appear in the pull request; AGORA checks
   on GitHub that the pull request is merged into the right repository before it can be awarded.
+- **Stripe:** Checkout (cards, Pix when enabled), Connect onboarding and transfers with
+  `source_transaction`, refunds, signed webhooks, provider fees in the ledger, payouts per
+  earning; tested against a fake of Stripe's documented API.
 - **Delivery:** Docker Compose stack, CI with end-to-end tests, generated TypeScript client.
 
 ## Next
 
-1. **First real payment provider** with Pix and cards, after verifying current provider
-   documentation (see [PAYMENT_ARCHITECTURE.md](PAYMENT_ARCHITECTURE.md)) and legal review.
+1. **Go live on Stripe:** run the Stripe adapter against a real Stripe account in test mode,
+   then with live keys after legal and tax review; import disputes and transfer reversals.
 2. **Moderation:** reports, a moderator queue, appointing community moderators, spam signals.
 3. **Notifications:** claims, awards, replies, follows.
 4. **Reposts.**

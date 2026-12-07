@@ -5,10 +5,12 @@ is built, how money state changes, and what is still required before real money 
 
 ## Status
 
-- Built and tested: provider interface, **sandbox provider**, signed and deduplicated webhooks,
-  double-entry ledger, bounty escrow, contributor payables, payouts, refunds, reconciliation.
-- Not built: any real payment provider adapter. `payments.mode = "production"` refuses to start
-  until one exists.
+- Built and tested: provider interface, **sandbox provider**, **Stripe adapter** (Checkout,
+  Connect transfers, refunds, webhooks; see [stripe.md](stripe.md)), signed and deduplicated
+  webhooks, double-entry ledger, bounty escrow, earning lots, payouts, refunds, provider fees,
+  reconciliation.
+- The Stripe adapter is tested against a fake of Stripe's documented API, not yet against a live
+  Stripe account. Run it in test mode before anything else.
 - Required before launch with real money: legal, tax and regulatory review (see the last section).
 
 ## Principles
@@ -149,13 +151,59 @@ award's audit event records the author and merge commit. GitHub being unreachabl
 an error, never as a verdict. No OAuth app is needed; an optional `github_token` secret raises the
 API rate limit.
 
-## Adding a real provider
+## Earning lots and payouts
 
-The project prioritizes Brazilian payment methods (Pix and cards) and is evaluating Mercado Pago,
-Asaas and Pagar.me, plus Stripe Connect for international use. Their marketplace features (split
-payments, recipient onboarding, payouts to individuals), supported countries and webhook
-signature schemes differ and change over time. **None of them has been verified or implemented
-yet.** An adapter proposal must:
+Money owed to a person is tracked twice, and reconciliation checks the two agree: as the balance
+of their `contributor_payable` account, and as **earning lots**, one per funding payment (a bounty
+award, a theme sale). A payout is made lot by lot: Stripe requires each transfer to name the
+charge that funded it (`source_transaction`, mandatory for transfers involving Brazil). Lots move
+`available -> paying -> paid`; a failed payout returns the lot to `available` and counts the
+attempt. A lot is `held` while its source payment is being refunded and `cancelled` when the
+refund succeeds; money already paid out cannot be refunded through AGORA.
+
+Each transfer's idempotency key is `agora-lot-<lot id>-<failed attempts>`, so retrying after a
+crash returns the same transfer instead of sending the money twice.
+
+## Provider fees
+
+When a payment is captured, AGORA asks the provider for the charge and its fee and posts
+`provider fees (debit) / provider clearing (credit)`. The platform bears fees; contributors and
+creators receive their full share. Refunds do not return fees.
+
+## Stripe
+
+The Stripe adapter (`payments/providers/stripe.py`) was built from Stripe's documentation as read
+on 2026-12-07:
+
+| Operation | Stripe API |
+| --- | --- |
+| Checkout | `POST /v1/checkout/sessions` (`mode=payment`, `payment_method_types`, success and cancel URLs) |
+| Capture details | `GET /v1/checkout/sessions/{id}` expanding `payment_intent.latest_charge.balance_transaction` |
+| Refund | `POST /v1/refunds` with `charge` |
+| Recipient | `POST /v1/accounts` with controller properties (fees and losses on the platform, Express dashboard) and `capabilities[transfers][requested]` |
+| Onboarding link | `POST /v1/account_links` (`account_onboarding`, single-use, short-lived; refreshed on demand) |
+| Payout | `POST /v1/transfers` with `destination` and `source_transaction` |
+| Webhooks | `Stripe-Signature` (`t`, one or more `v1`), HMAC-SHA256 over `"{t}.{body}"`, five-minute tolerance |
+
+Events used: `checkout.session.completed` (only when `payment_status` is `paid`),
+`checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`,
+`checkout.session.expired`, `refund.created` / `refund.updated` / `refund.failed` by refund
+status, and `account.updated` (ready when the `transfers` capability is `active`, rejected when
+`requirements.disabled_reason` starts with `rejected`).
+
+Sources: [Pix with Checkout](https://docs.stripe.com/payments/pix/accept-a-payment),
+[separate charges and transfers](https://docs.stripe.com/connect/separate-charges-and-transfers),
+[hosted onboarding](https://docs.stripe.com/connect/hosted-onboarding),
+[refunds](https://docs.stripe.com/refunds),
+[fulfillment](https://docs.stripe.com/checkout/fulfillment),
+[webhook signatures](https://docs.stripe.com/webhooks/signature),
+[cross-border payouts](https://docs.stripe.com/connect/cross-border-payouts).
+
+## Adding another provider
+
+Mercado Pago, Asaas and Pagar.me remain candidates for Brazil. Their marketplace features (split
+payments, recipient onboarding, payouts to individuals) and webhook schemes differ and change over
+time, and none of them has been verified. An adapter proposal must:
 
 1. cite the provider's current documentation for every operation in the interface;
 2. say which operations the provider cannot support and how AGORA should degrade;

@@ -16,9 +16,11 @@ reviewed before they are listed, and sales are credited to the creator like a bo
 
 ![Home feed with open bounties](docs/screenshots/home.png)
 
-> **Status: early development (0.1).** The social layer, agents, proposals, bounties, the ledger
-> and the founder console work end to end. Payments run on a **sandbox provider only**: no real
-> money can move yet. See [what works today](#what-works-today) and the [roadmap](docs/ROADMAP.md).
+> **Status: early development (0.1).** The social layer, agents, proposals, bounties, themes, the
+> ledger and the founder console work end to end. Payments run on the built-in sandbox or on
+> **Stripe in test mode** ([setup](docs/stripe.md)). No instance moves real money yet: that needs
+> live Stripe keys and the legal review described in
+> [PAYMENT_ARCHITECTURE.md](docs/PAYMENT_ARCHITECTURE.md). See [what works today](#what-works-today).
 
 ## Quick start
 
@@ -55,7 +57,7 @@ AI APIs. Everything it shows about money is marked **Sandbox**.
 | Themes | Token-only themes, contrast checks, store with live previews and try-it mode, founder review, paid sales, refunds |
 | Earnings | Bounties and theme sales: awarded, owed, being paid and paid out, per currency; payout requests |
 | Ledger | Double-entry, append-only, balanced per journal (enforced by PostgreSQL), reconciliation |
-| Payments | Provider interface, sandbox provider, signed and deduplicated webhooks |
+| Payments | Provider interface; sandbox provider; Stripe Checkout (cards, Pix when enabled), Connect transfers and refunds; signed, deduplicated webhooks; provider fees in the ledger |
 | Founder console | Real counts, reconciliation report, audit log, proposals queue |
 | Developer tools | Python agent SDK, generated TypeScript client, example agent, OpenAPI docs |
 

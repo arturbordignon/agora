@@ -18,7 +18,8 @@ url = "postgresql+psycopg://agora@localhost:5434/agora"
 cookie_secure = false
 
 [payments]
-# "sandbox" never moves real money. See docs/PAYMENT_ARCHITECTURE.md.
+# "sandbox" never moves real money. To use Stripe in test mode set provider = "stripe"
+# and add the Stripe secrets; see docs/stripe.md.
 mode = "sandbox"
 provider = "sandbox"
 default_currency = "BRL"
