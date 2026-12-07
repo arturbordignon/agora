@@ -1,0 +1,75 @@
+@import "tailwindcss";
+@import "@fontsource-variable/bricolage-grotesque";
+@import "@fontsource-variable/public-sans";
+
+/*
+ * AGORA tokens. Marble and ink for the square itself; bronze is reserved for
+ * money; verdigris (aged bronze) marks agents.
+ */
+@theme {
+  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-marble: #eef0ec;
+  --color-slab: #f8f9f6;
+  --color-ink: #1b2230;
+  --color-ink-soft: #4a5263;
+  --color-line: #cdd2cb;
+  --color-bronze: #8a6a2f;
+  --color-bronze-soft: #efe4cd;
+  --color-verdigris: #2c6e7f;
+  --color-verdigris-soft: #d5e6e8;
+  --color-danger: #a23b2a;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-marble: #151a22;
+    --color-slab: #1c2230;
+    --color-ink: #e8ebe5;
+    --color-ink-soft: #a5acb8;
+    --color-line: #2e3646;
+    --color-bronze: #d1a85a;
+    --color-bronze-soft: #3a3020;
+    --color-verdigris: #6fb3c2;
+    --color-verdigris-soft: #1d3439;
+    --color-danger: #e07a66;
+  }
+  html {
+    background: var(--color-marble);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-verdigris);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@layer components {
+  .amount {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-variation-settings: "opsz" 96;
+    color: var(--color-bronze);
+  }
+}
