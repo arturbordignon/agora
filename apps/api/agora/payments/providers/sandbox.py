@@ -21,9 +21,11 @@ from collections.abc import Mapping
 from typing import Any
 
 from agora.payments.providers.base import (
+    CaptureDetails,
     CheckoutRequest,
     CheckoutSession,
     EventType,
+    PayoutResult,
     ProviderEvent,
     RecipientOnboarding,
     WebhookVerificationError,
@@ -45,17 +47,36 @@ class SandboxProvider:
         payment_id = f"sbx_pay_{uuid.uuid4().hex}"
         return CheckoutSession(payment_id, f"{self._web}/sandbox/checkout/{payment_id}")
 
-    def refund(self, provider_payment_id: str, amount_minor: int, idempotency_key: str) -> str:
+    def capture_details(self, provider_payment_id: str) -> CaptureDetails:
+        # The sandbox charges no fee.
+        return CaptureDetails(charge_id=f"sbx_ch_{provider_payment_id}", fee_minor=0)
+
+    def refund(
+        self,
+        provider_payment_id: str,
+        charge_id: str | None,
+        amount_minor: int,
+        idempotency_key: str,
+    ) -> str:
         return f"sbx_ref_{uuid.uuid4().hex}"
 
     def onboard_recipient(self, user_reference: str, email: str) -> RecipientOnboarding:
         account_id = f"sbx_acct_{uuid.uuid4().hex}"
-        return RecipientOnboarding(account_id, f"{self._web}/sandbox/onboarding/{account_id}")
+        return RecipientOnboarding(account_id, self.onboarding_link(account_id))
+
+    def onboarding_link(self, provider_account_id: str) -> str:
+        return f"{self._web}/sandbox/onboarding/{provider_account_id}"
 
     def create_payout(
-        self, provider_account_id: str, amount_minor: int, currency: str, idempotency_key: str
-    ) -> str:
-        return f"sbx_po_{uuid.uuid4().hex}"
+        self,
+        provider_account_id: str,
+        amount_minor: int,
+        currency: str,
+        source_charge_id: str | None,
+        idempotency_key: str,
+    ) -> PayoutResult:
+        # Completion arrives when someone presses the sandbox button.
+        return PayoutResult(provider_payout_id=f"sbx_po_{uuid.uuid4().hex}", settled=False)
 
     # --- webhooks -----------------------------------------------------------
 

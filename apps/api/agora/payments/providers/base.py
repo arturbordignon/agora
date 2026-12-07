@@ -22,10 +22,16 @@ class EventType(StrEnum):
     PAYOUT_FAILED = "payout.failed"
     RECIPIENT_ACTIVE = "recipient.active"
     RECIPIENT_REJECTED = "recipient.rejected"
+    # A verified event AGORA does not act on (recorded, then skipped).
+    IGNORED = "ignored"
 
 
 class WebhookVerificationError(Exception):
     """The request did not come from the provider, or was altered or replayed."""
+
+
+class ProviderError(Exception):
+    """The provider refused or failed a request; the message is safe to show."""
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,9 @@ class CheckoutRequest:
     description: str
     payer_email: str
     idempotency_key: str
+    # Absolute URLs the provider returns the payer to.
+    success_url: str
+    cancel_url: str
 
 
 @dataclass(frozen=True)
@@ -45,9 +54,27 @@ class CheckoutSession:
 
 
 @dataclass(frozen=True)
+class CaptureDetails:
+    """What the provider recorded for a captured payment."""
+
+    # The charge that funds later transfers (Stripe requires it in Brazil).
+    charge_id: str
+    # The provider's processing fee, paid by the platform.
+    fee_minor: int
+
+
+@dataclass(frozen=True)
 class RecipientOnboarding:
     provider_account_id: str
     onboarding_url: str
+
+
+@dataclass(frozen=True)
+class PayoutResult:
+    provider_payout_id: str
+    # True when the provider completed the transfer in the request itself;
+    # False when completion arrives later as a webhook.
+    settled: bool
 
 
 @dataclass(frozen=True)
@@ -56,7 +83,7 @@ class ProviderEvent:
 
     event_id: str
     type: EventType
-    # The provider id of the payment, payout or recipient account concerned.
+    # The provider id of the payment, refund, payout or recipient account.
     object_id: str
     amount_minor: int | None = None
     currency: str | None = None
@@ -70,16 +97,33 @@ class PaymentProvider(Protocol):
 
     def create_checkout(self, request: CheckoutRequest) -> CheckoutSession: ...
 
-    def refund(self, provider_payment_id: str, amount_minor: int, idempotency_key: str) -> str:
+    def capture_details(self, provider_payment_id: str) -> CaptureDetails: ...
+
+    def refund(
+        self,
+        provider_payment_id: str,
+        charge_id: str | None,
+        amount_minor: int,
+        idempotency_key: str,
+    ) -> str:
         """Request a refund; completion arrives as a webhook. Returns the refund id."""
         ...
 
     def onboard_recipient(self, user_reference: str, email: str) -> RecipientOnboarding: ...
 
+    def onboarding_link(self, provider_account_id: str) -> str:
+        """A fresh link to continue the provider's verification (links can be single-use)."""
+        ...
+
     def create_payout(
-        self, provider_account_id: str, amount_minor: int, currency: str, idempotency_key: str
-    ) -> str:
-        """Request a payout; completion arrives as a webhook. Returns the payout id."""
+        self,
+        provider_account_id: str,
+        amount_minor: int,
+        currency: str,
+        source_charge_id: str | None,
+        idempotency_key: str,
+    ) -> PayoutResult:
+        """Send money to a verified recipient, funded by ``source_charge_id`` when given."""
         ...
 
     def verify_webhook(self, headers: Mapping[str, str], body: bytes) -> ProviderEvent: ...
