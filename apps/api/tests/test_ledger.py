@@ -146,3 +146,43 @@ def test_reversal_restores_balances(database):
         assert ledger.balance(db, cash) == 0
         assert ledger.balance(db, owed) == 0
         assert ledger.unbalanced_journals(db) == []
+
+
+def test_failed_commit_is_never_reported_as_success(database, settings):
+    """A transaction rejected at COMMIT must reach the client as an error."""
+    from fastapi.testclient import TestClient
+
+    from agora.dependencies import DbDep
+    from agora.main import create_app
+
+    app = create_app(settings, database=database)
+
+    @app.post("/test/unbalanced")
+    def unbalanced(db: DbDep) -> dict[str, bool]:
+        cash, _ = accounts(db)
+        journal_id = uuid.uuid4()
+        db.execute(
+            text(
+                "INSERT INTO ledger_journals (id, kind, memo, idempotency_key, reference_type, "
+                "reference_id, created_at) VALUES (:id, 't', 'm', 'commit-test', 't', '1', now())"
+            ),
+            {"id": journal_id},
+        )
+        db.execute(
+            text(
+                "INSERT INTO ledger_lines "
+                "(id, journal_id, account_id, side, amount_minor, currency) "
+                "VALUES (gen_random_uuid(), :j, :a, 'debit', 100, 'BRL')"
+            ),
+            {"j": journal_id, "a": cash.id},
+        )
+        return {"ok": True}
+
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.post("/test/unbalanced")
+    assert response.status_code == 500
+    with database.engine.connect() as connection:
+        count = connection.execute(
+            text("SELECT count(*) FROM ledger_journals WHERE idempotency_key = 'commit-test'")
+        ).scalar_one()
+    assert count == 0

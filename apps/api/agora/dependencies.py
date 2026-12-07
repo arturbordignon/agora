@@ -56,7 +56,10 @@ def idempotency_key(
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 ProviderDep = Annotated[PaymentProvider | None, Depends(get_payment_provider)]
 IdempotencyKey = Annotated[str, Depends(idempotency_key)]
-DbDep = Annotated[Session, Depends(db_session)]
+# scope="function" commits before the response is sent, so a failed commit
+# (for example a ledger journal rejected by a deferred database trigger)
+# reaches the client as an error instead of a false success.
+DbDep = Annotated[Session, Depends(db_session, scope="function")]
 
 
 def optional_principal(request: Request, db: DbDep) -> Principal | None:
