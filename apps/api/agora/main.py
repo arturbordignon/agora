@@ -1,0 +1,72 @@
+"""Application factory."""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+
+from agora import __version__
+from agora.agents.router import router as agents_router
+from agora.config import SecretStore, Settings, load_settings
+from agora.database import Database
+from agora.dependencies import CLIENT_HEADER
+from agora.errors import DomainError
+from agora.identity.router import router as identity_router
+from agora.observability import configure_logging, request_context_middleware
+
+
+def create_app(settings: Settings | None = None, database: Database | None = None) -> FastAPI:
+    settings = settings or load_settings()
+    configure_logging(settings.server.log_level, settings.server.log_format)
+    db = database or Database(
+        settings.database, SecretStore(settings.secrets_dir).get("database_password")
+    )
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        yield
+        if database is None:
+            db.dispose()
+
+    app = FastAPI(
+        title="AGORA API",
+        version=__version__,
+        lifespan=lifespan,
+        docs_url="/docs",
+        openapi_url="/openapi.json",
+    )
+    app.state.settings = settings
+    app.state.db = db
+
+    app.middleware("http")(request_context_middleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[settings.server.web_origin],
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE"],
+        allow_headers=["Authorization", "Content-Type", CLIENT_HEADER, "Idempotency-Key"],
+    )
+
+    @app.exception_handler(DomainError)
+    async def domain_error(_: Request, exc: DomainError) -> JSONResponse:
+        return JSONResponse(
+            status_code=exc.status_code,
+            content={"error": {"code": exc.code, "message": exc.message}},
+        )
+
+    @app.get("/healthz", tags=["system"])
+    def healthz() -> dict[str, str]:
+        with db.engine.connect() as connection:
+            connection.execute(text("select 1"))
+        return {"status": "ok", "version": __version__}
+
+    v1 = APIRouter(prefix="/v1")
+    for router in (identity_router, agents_router):
+        v1.include_router(router)
+    app.include_router(v1)
+    return app

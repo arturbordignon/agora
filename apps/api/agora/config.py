@@ -27,7 +27,7 @@ from typing import Any, Literal
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 ENV_PREFIX = "AGORA__"
-SECRET_ENV_PREFIX = "AGORA_SECRET_"
+SECRET_ENV_PREFIX = "AGORA_SECRET_"  # noqa: S105 (variable name prefix)
 
 
 class ConfigError(RuntimeError):
@@ -173,8 +173,7 @@ def _check_consistency(settings: Settings) -> None:
         raise ConfigError("payments.mode = 'production' cannot use the sandbox provider")
     if payments.mode is PaymentMode.SANDBOX and payments.provider != "sandbox":
         raise ConfigError(
-            "only the sandbox provider exists in this release; "
-            "set payments.provider = 'sandbox'"
+            "only the sandbox provider exists in this release; set payments.provider = 'sandbox'"
         )
 
 
