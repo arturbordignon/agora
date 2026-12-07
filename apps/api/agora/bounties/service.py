@@ -216,6 +216,9 @@ class BountyFundingHandler:
         )
         bounty.status = BountyStatus.REFUNDED
 
+    def return_path(self, db: Session, payment: Payment) -> str:
+        return f"/bounties/{payment.reference_id}"
+
     def on_refund_failed(self, db: Session, payment: Payment) -> None:
         # Funds are still escrowed; reopen so the founder can award or retry.
         bounty = get(db, payment.reference_id, lock=True)

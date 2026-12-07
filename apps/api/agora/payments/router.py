@@ -164,6 +164,7 @@ def sandbox_checkout(
         amount_minor=payment.amount_minor,
         currency=payment.currency,
         status=payment.status,
+        return_path=service.return_path_for(db, payment),
     )
 
 

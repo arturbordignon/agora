@@ -64,6 +64,8 @@ class SandboxCheckoutOut(BaseModel):
     amount_minor: int
     currency: str
     status: PaymentStatus
+    # Where the web app returns the payer when the checkout ends.
+    return_path: str
 
 
 class SandboxOutcomeIn(BaseModel):

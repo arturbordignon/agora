@@ -54,6 +54,14 @@ class PurposeHandler(Protocol):
 
     def on_refund_failed(self, db: Session, payment: Payment) -> None: ...
 
+    def return_path(self, db: Session, payment: Payment) -> str:
+        """Web path to send the payer back to after the provider's checkout."""
+        ...
+
+
+def return_path_for(db: Session, payment: Payment) -> str:
+    return _handlers[payment.purpose].return_path(db, payment)
+
 
 _handlers: dict[str, PurposeHandler] = {}
 
