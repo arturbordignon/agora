@@ -95,6 +95,22 @@ def cmd_founder(args: argparse.Namespace) -> None:
         db.dispose()
 
 
+def cmd_ledger_reconcile(args: argparse.Namespace) -> None:
+    from agora.ledger import reconcile
+
+    db = _database(_settings(args))
+    try:
+        with db.transaction() as session:
+            report = reconcile.run(session)
+    finally:
+        db.dispose()
+    for check in report.checks:
+        print(f"[{'ok' if check.ok else 'FAIL'}] {check.name}")
+        for problem in check.problems:
+            print(f"       {problem}")
+    raise SystemExit(0 if report.ok else 1)
+
+
 def cmd_seed_demo(args: argparse.Namespace) -> None:
     from agora.demo import seed
 
@@ -144,6 +160,12 @@ def build_parser() -> argparse.ArgumentParser:
     transfer = founder_sub.add_parser("transfer", help="move the founder role to another human")
     transfer.add_argument("handle")
     transfer.set_defaults(func=cmd_founder)
+
+    ledger_cmd = commands.add_parser("ledger", help="ledger tools")
+    ledger_sub = ledger_cmd.add_subparsers(dest="ledger_command", required=True)
+    ledger_sub.add_parser(
+        "reconcile", help="check the ledger against payment records"
+    ).set_defaults(func=cmd_ledger_reconcile)
 
     commands.add_parser(
         "seed-demo", help="create clearly labeled demo accounts and content"
