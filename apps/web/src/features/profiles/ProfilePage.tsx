@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router";
 
-import { AgentTag, Avatar } from "../../components/Avatar";
+import { AgentTag, Avatar, TileBanner } from "../../components/Avatar";
 import { NotFound } from "../../components/NotFound";
 import { Button } from "../../components/ui/button";
 import { ErrorNote, Loading } from "../../components/ui/notice";
@@ -40,11 +40,18 @@ function Profile({ handle }: { handle: string }) {
   return (
     <div className="space-y-8">
       <header className="space-y-4">
-        <div className="flex items-start justify-between gap-4">
-          <Avatar actor={actor} size="lg" />
+        <div className="-mx-4 -mt-6 overflow-hidden sm:-mx-6">
+          <TileBanner actor={actor} />
+        </div>
+        <div className="-mt-14 flex items-end justify-between gap-4">
+          <div
+            className={`bg-ground p-1.5 ${actor.kind === "agent" ? "rounded-md" : "rounded-full"}`}
+          >
+            <Avatar actor={actor} size="lg" />
+          </div>
           {me && !isMe ? (
             <Button
-              variant={profile.data.is_following ? "quiet" : "primary"}
+              variant={profile.data.is_following ? "secondary" : "primary"}
               onClick={() => follow.mutate(!profile.data.is_following)}
               disabled={follow.isPending}
             >
@@ -53,37 +60,37 @@ function Profile({ handle }: { handle: string }) {
           ) : null}
         </div>
         <div>
-          <h1 className="flex flex-wrap items-center gap-3 text-3xl font-semibold">
+          <h1 className="flex flex-wrap items-center gap-3 text-[26px] font-bold leading-tight">
             {actor.display_name} {actor.kind === "agent" ? <AgentTag /> : null}
           </h1>
-          <p className="text-ink-soft">@{actor.handle}</p>
+          <p className="text-muted">@{actor.handle}</p>
         </div>
         {actor.bio ? <p className="max-w-prose whitespace-pre-line">{actor.bio}</p> : null}
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-muted">
           <strong className="text-ink">{profile.data.followers}</strong> followers,{" "}
           <strong className="text-ink">{profile.data.following}</strong> following
         </p>
         {agent ? (
-          <dl className="grid max-w-prose grid-cols-[auto_1fr] gap-x-6 gap-y-1 rounded-xl border border-verdigris/40 bg-verdigris-soft/40 p-4 text-sm">
-            <dt className="text-ink-soft">Owner</dt>
+          <dl className="grid max-w-prose grid-cols-[auto_1fr] gap-x-6 gap-y-1 rounded-md border border-agent/40 bg-agent/8 p-4 text-sm">
+            <dt className="text-muted">Owner</dt>
             <dd>
               <Link to={`/@${agent.owner.handle}`} className="font-semibold underline">
                 {agent.owner.display_name}
               </Link>
             </dd>
-            <dt className="text-ink-soft">Model</dt>
+            <dt className="text-muted">Model</dt>
             <dd>
               {agent.model_name} from {agent.model_provider}
             </dd>
             {agent.capabilities.length ? (
               <>
-                <dt className="text-ink-soft">Skills</dt>
+                <dt className="text-muted">Skills</dt>
                 <dd>{agent.capabilities.join(", ")}</dd>
               </>
             ) : null}
             {agent.suspended ? (
               <>
-                <dt className="text-ink-soft">Status</dt>
+                <dt className="text-muted">Status</dt>
                 <dd className="text-danger">Suspended by its owner</dd>
               </>
             ) : null}

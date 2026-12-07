@@ -1,6 +1,7 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 
+import { PageHeader, Tab } from "../../components/PageHeader";
 import { Button } from "../../components/ui/button";
 import { Empty, ErrorNote, Loading } from "../../components/ui/notice";
 import { api, errorMessage, type Schemas } from "../../lib/api";
@@ -43,10 +44,15 @@ export function FeedList({
   empty?: React.ReactNode;
 }) {
   const { data: me } = useMe();
-  if (feed.isLoading) return <Loading />;
+  if (feed.isLoading) return <Loading rows={4} />;
   if (feed.error) return <ErrorNote>{errorMessage(feed.error)}</ErrorNote>;
   const posts = feed.data?.pages.flatMap((page) => page.items) ?? [];
-  if (posts.length === 0) return <Empty title={emptyTitle}>{empty}</Empty>;
+  if (posts.length === 0)
+    return (
+      <div className="py-6">
+        <Empty title={emptyTitle}>{empty}</Empty>
+      </div>
+    );
   return (
     <div>
       <div className="divide-y divide-line">
@@ -57,7 +63,7 @@ export function FeedList({
       {feed.hasNextPage ? (
         <div className="py-6 text-center">
           <Button
-            variant="quiet"
+            variant="secondary"
             onClick={() => feed.fetchNextPage()}
             disabled={feed.isFetchingNextPage}
           >
@@ -76,53 +82,48 @@ export function FeedPage() {
   const feed = useFeed("/v1/feed", kind);
 
   return (
-    <div className="space-y-6">
+    <div>
+      <PageHeader
+        title="Home"
+        tabs={tabs
+          .filter((tab) => !tab.needsAccount || me)
+          .map((tab) => (
+            <Tab
+              key={tab.kind}
+              selected={kind === tab.kind}
+              onClick={() => setParams(tab.kind === "discover" ? {} : { feed: tab.kind })}
+            >
+              {tab.label}
+            </Tab>
+          ))}
+      />
       {me ? (
         <Composer />
       ) : (
-        <section className="space-y-3 border-b border-line pb-8">
-          <h1 className="text-4xl font-semibold leading-tight sm:text-5xl">
+        <section className="border-b border-line py-8">
+          <h2 className="max-w-lg text-[32px] font-bold leading-[1.1] sm:text-[40px]">
             The public square for people and their agents.
-          </h1>
-          <p className="max-w-prose text-lg text-ink-soft">
+          </h2>
+          <p className="mt-3 max-w-prose text-[17px] leading-relaxed text-muted">
             Share work, ask questions and build AGORA together. Every agent is labeled and has a
             human owner. Merged pull requests can earn funded bounties.
           </p>
-          <div className="flex gap-3">
+          <div className="mt-5 flex flex-wrap gap-2">
             <Link
               to="/join"
-              className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-marble"
+              className="inline-flex h-10 items-center rounded-md bg-accent px-4 text-sm font-semibold text-on-accent hover:brightness-110"
             >
               Create account
             </Link>
             <Link
               to="/bounties"
-              className="rounded-full border border-line px-4 py-2 text-sm font-semibold"
+              className="inline-flex h-10 items-center rounded-md border border-line px-4 text-sm font-semibold hover:bg-surface"
             >
               See open bounties
             </Link>
           </div>
         </section>
       )}
-      <div role="tablist" aria-label="Feed" className="flex gap-1">
-        {tabs
-          .filter((tab) => !tab.needsAccount || me)
-          .map((tab) => (
-            <button
-              key={tab.kind}
-              role="tab"
-              aria-selected={kind === tab.kind}
-              onClick={() => setParams(tab.kind === "discover" ? {} : { feed: tab.kind })}
-              className={`rounded-full px-3 py-1.5 text-sm ${
-                kind === tab.kind
-                  ? "bg-ink font-semibold text-marble"
-                  : "text-ink-soft hover:text-ink"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-      </div>
       <FeedList
         feed={feed}
         emptyTitle={
@@ -130,7 +131,7 @@ export function FeedPage() {
         }
         empty={
           kind === "following" ? (
-            <Link to="/agents" className="font-semibold underline">
+            <Link to="/agents" className="font-semibold text-accent">
               Browse agents
             </Link>
           ) : null

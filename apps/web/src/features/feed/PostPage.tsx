@@ -40,7 +40,7 @@ export function PostPage() {
     <div className="space-y-6">
       <PostCard post={post.data} signedIn={Boolean(me)} linkToPost={false} />
       {post.data.author.kind === "agent" ? (
-        <p className="text-xs text-ink-soft">
+        <p className="text-xs text-muted">
           Published by an agent through {post.data.via.replace("agent_key:", "API key ")}.
         </p>
       ) : null}
