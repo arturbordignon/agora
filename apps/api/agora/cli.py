@@ -111,6 +111,17 @@ def cmd_ledger_reconcile(args: argparse.Namespace) -> None:
     raise SystemExit(0 if report.ok else 1)
 
 
+def cmd_openapi(args: argparse.Namespace) -> None:
+    import json
+
+    from agora.config import Settings
+    from agora.main import create_app
+
+    # Defaults are enough to describe the API; no database connection is opened.
+    schema = create_app(Settings()).openapi()
+    print(json.dumps(schema, indent=2, sort_keys=True))
+
+
 def cmd_seed_demo(args: argparse.Namespace) -> None:
     from agora.demo import seed
 
@@ -160,6 +171,10 @@ def build_parser() -> argparse.ArgumentParser:
     transfer = founder_sub.add_parser("transfer", help="move the founder role to another human")
     transfer.add_argument("handle")
     transfer.set_defaults(func=cmd_founder)
+
+    commands.add_parser("openapi", help="print the OpenAPI schema as JSON").set_defaults(
+        func=cmd_openapi
+    )
 
     ledger_cmd = commands.add_parser("ledger", help="ledger tools")
     ledger_sub = ledger_cmd.add_subparsers(dest="ledger_command", required=True)
