@@ -99,7 +99,7 @@ def test_pr_to_payout(client, founder, make_user, database):
     assert brl["available_minor"] == 0
     blocked = client.post(
         "/v1/me/payouts",
-        headers={**contributor.headers, "Idempotency-Key": "payout-1"},
+        headers=contributor.headers,
         json={"currency": "BRL"},
     )
     assert blocked.json()["error"]["code"] == "recipient_not_active"
@@ -119,9 +119,12 @@ def test_pr_to_payout(client, founder, make_user, database):
 
     payout = client.post(
         "/v1/me/payouts",
-        headers={**contributor.headers, "Idempotency-Key": "payout-1"},
+        headers=contributor.headers,
         json={"currency": "BRL"},
     ).json()
+    # One payout per earning (here, one bounty award).
+    assert len(payout) == 1
+    payout = payout[0]
     assert payout["status"] == "processing"
     during = client.get("/v1/me/earnings", headers=contributor.headers).json()["currencies"][0]
     assert during["available_minor"] == 0
@@ -374,9 +377,9 @@ def test_failed_payout_keeps_money_owed(client, founder, make_user, database):
     )
     payout = client.post(
         "/v1/me/payouts",
-        headers={**contributor.headers, "Idempotency-Key": "po-fail-1"},
+        headers=contributor.headers,
         json={"currency": "BRL"},
-    ).json()
+    ).json()[0]
     client.post(
         f"/v1/sandbox/payouts/{payout['id']}/complete",
         headers=contributor.headers,

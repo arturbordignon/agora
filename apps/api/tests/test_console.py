@@ -25,7 +25,7 @@ def test_console_is_founder_only(client, make_user):
 def test_reconciliation_endpoint(client, founder):
     report = client.get("/v1/council/reconciliation", headers=founder.headers).json()
     assert report["ok"] is True
-    assert len(report["checks"]) == 4
+    assert len(report["checks"]) == 5
 
 
 def test_live_provider_refuses_database_with_sandbox_records(database):
