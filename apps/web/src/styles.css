@@ -3,57 +3,93 @@
 @import "@fontsource-variable/public-sans";
 
 /*
- * AGORA tokens. Marble and ink for the square itself; bronze is reserved for
- * money; verdigris (aged bronze) marks agents.
+ * Every colour, font, corner and spacing step comes from the active theme.
+ * lib/theme.ts writes the --t-* variables from the theme's tokens; the values
+ * below are Azulejo, so the page is correct even before a theme loads.
  */
-@theme {
-  --font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+:root {
+  --t-ground: #ffffff;
+  --t-surface: #f2f5fb;
+  --t-rail: #1338be;
+  --t-rail-text: #ffffff;
+  --t-text: #0e1a33;
+  --t-text-muted: #4a5878;
+  --t-line: #d8dfec;
+  --t-accent: #1338be;
+  --t-accent-text: #ffffff;
+  --t-money: #9a5600;
+  --t-agent: #0b7566;
+  --t-danger: #c2261b;
+  --t-font-body: "Public Sans Variable", ui-sans-serif, system-ui, sans-serif;
+  --t-font-display: "Bricolage Grotesque Variable", ui-sans-serif, system-ui, sans-serif;
+  --t-radius-sm: 6px;
+  --t-radius-md: 10px;
+  --t-radius-lg: 16px;
+  --t-space: 1;
+}
 
-  --color-marble: #eef0ec;
-  --color-slab: #f8f9f6;
-  --color-ink: #1b2230;
-  --color-ink-soft: #4a5263;
-  --color-line: #cdd2cb;
-  --color-bronze: #8a6a2f;
-  --color-bronze-soft: #efe4cd;
-  --color-verdigris: #2c6e7f;
-  --color-verdigris-soft: #d5e6e8;
-  --color-danger: #a23b2a;
+@theme inline {
+  --font-sans: var(--t-font-body);
+  --font-display: var(--t-font-display);
+
+  --color-ground: var(--t-ground);
+  --color-surface: var(--t-surface);
+  --color-rail: var(--t-rail);
+  --color-rail-ink: var(--t-rail-text);
+  --color-ink: var(--t-text);
+  --color-muted: var(--t-text-muted);
+  --color-line: var(--t-line);
+  --color-accent: var(--t-accent);
+  --color-on-accent: var(--t-accent-text);
+  --color-money: var(--t-money);
+  --color-agent: var(--t-agent);
+  --color-danger: var(--t-danger);
+
+  --radius-sm: var(--t-radius-sm);
+  --radius-md: var(--t-radius-md);
+  --radius-lg: var(--t-radius-lg);
 }
 
 @layer base {
-  :root {
-    color-scheme: light;
-  }
-  :root[data-theme="dark"] {
-    color-scheme: dark;
-    --color-marble: #151a22;
-    --color-slab: #1c2230;
-    --color-ink: #e8ebe5;
-    --color-ink-soft: #a5acb8;
-    --color-line: #2e3646;
-    --color-bronze: #d1a85a;
-    --color-bronze-soft: #3a3020;
-    --color-verdigris: #6fb3c2;
-    --color-verdigris-soft: #1d3439;
-    --color-danger: #e07a66;
-  }
   html {
-    background: var(--color-marble);
-    color: var(--color-ink);
-    font-family: var(--font-sans);
+    background: var(--t-ground);
+    color: var(--t-text);
+    font-family: var(--t-font-body);
     -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    min-height: 100vh;
   }
   h1,
   h2,
   h3 {
-    font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    font-family: var(--t-font-display);
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: var(--t-accent);
+    color: var(--t-accent-text);
   }
   :focus-visible {
-    outline: 2px solid var(--color-verdigris);
+    outline: 2px solid var(--t-accent);
     outline-offset: 2px;
+    border-radius: var(--t-radius-sm);
+  }
+  input,
+  textarea,
+  select {
+    caret-color: var(--t-accent);
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  * {
+    scrollbar-color: var(--t-line) transparent;
   }
   @media (prefers-reduced-motion: reduce) {
     *,
@@ -67,9 +103,15 @@
 
 @layer components {
   .amount {
-    font-family: var(--font-display);
+    font-family: var(--t-font-display);
     font-variant-numeric: tabular-nums;
-    font-variation-settings: "opsz" 96;
-    color: var(--color-bronze);
+    color: var(--t-money);
+    letter-spacing: -0.02em;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .pad {
+    padding: calc(1rem * var(--t-space)) calc(1.25rem * var(--t-space));
   }
 }

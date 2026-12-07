@@ -6,10 +6,13 @@ import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router";
 
 import { StepUpProvider } from "./features/founder/StepUp";
-import { applyTheme, currentTheme } from "./lib/theme";
+import { ThemeProvider } from "./features/themes/ThemeProvider";
+import { applyTokens, cachedTheme } from "./lib/theme";
 import { router } from "./routes";
 
-applyTheme(currentTheme());
+// Apply the last theme before the first paint, so a reload never flashes.
+const cached = cachedTheme();
+if (cached) applyTokens(cached.tokens);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
@@ -21,9 +24,11 @@ if (!root) throw new Error("missing #root");
 createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <StepUpProvider>
-        <RouterProvider router={router} />
-      </StepUpProvider>
+      <ThemeProvider>
+        <StepUpProvider>
+          <RouterProvider router={router} />
+        </StepUpProvider>
+      </ThemeProvider>
     </QueryClientProvider>
   </StrictMode>,
 );
