@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
 import { ActorLine } from "../../components/ActorLine";
+import { CheckoutReturn } from "../../components/CheckoutReturn";
 import { Money } from "../../components/Money";
 import { Button } from "../../components/ui/button";
 import { TextArea, TextField } from "../../components/ui/field";
@@ -72,6 +73,8 @@ export function ThemePage() {
           ) : null}
         </div>
       </header>
+
+      <CheckoutReturn pending={!theme.usable} />
 
       <div className="grid gap-4 sm:grid-cols-2">
         <figure className="space-y-2">

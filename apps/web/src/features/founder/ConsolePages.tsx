@@ -93,7 +93,8 @@ export function ConsolePage() {
       </header>
       {o.payments_mode === "sandbox" ? (
         <SandboxBanner>
-          Payments use the sandbox provider. Nothing here is real money.
+          Payments run in test mode with the {o.payment_provider} provider. Nothing here is real
+          money.
         </SandboxBanner>
       ) : null}
 

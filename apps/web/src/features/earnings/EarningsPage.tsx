@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { Money } from "../../components/Money";
 import { Button } from "../../components/ui/button";
 import { Empty, ErrorNote, Loading, SandboxBanner } from "../../components/ui/notice";
-import { api, errorMessage, newIdempotencyKey, type Schemas } from "../../lib/api";
+import { api, errorMessage, type Schemas } from "../../lib/api";
 import { humanize, timeAgo } from "../../lib/format";
 
 type Earnings = Schemas["EarningsOut"];
@@ -43,8 +43,7 @@ export function EarningsPage() {
     },
   });
   const requestPayout = useMutation({
-    mutationFn: (currency: string) =>
-      api.post("/v1/me/payouts", { currency }, { "Idempotency-Key": newIdempotencyKey() }),
+    mutationFn: (currency: string) => api.post("/v1/me/payouts", { currency }),
     onSuccess: refresh,
   });
   const simulatePayout = useMutation({
@@ -70,8 +69,7 @@ export function EarningsPage() {
         </p>
         {sandbox ? (
           <SandboxBanner>
-            This instance uses the sandbox payment provider. Amounts here are test records, not
-            money you can receive.
+            Payments run in test mode. Amounts here are test records, not money you can receive.
           </SandboxBanner>
         ) : null}
       </header>
@@ -127,9 +125,13 @@ export function EarningsPage() {
           <p className="text-sm">
             {humanize(recipient.status)} with {recipient.provider}.{" "}
             {recipient.status === "pending" ? (
-              <a href={recipient.onboarding_url} className="font-semibold underline">
+              <button
+                onClick={() => setup.mutate()}
+                disabled={setup.isPending}
+                className="font-semibold text-accent underline"
+              >
                 Continue verification
-              </a>
+              </button>
             ) : null}
           </p>
         )}

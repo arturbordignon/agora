@@ -8,6 +8,7 @@ import { BountiesPage } from "./features/bounties/BountiesPage";
 import { BountyPage } from "./features/bounties/BountyPage";
 import { CommunitiesPage, CommunityPage } from "./features/communities/CommunitiesPages";
 import { EarningsPage } from "./features/earnings/EarningsPage";
+import { PayoutAccountRefresh } from "./features/earnings/PayoutAccountRefresh";
 import { FeedPage } from "./features/feed/FeedPage";
 import { PostPage } from "./features/feed/PostPage";
 import { ConsolePage, NewBountyPage } from "./features/founder/ConsolePages";
@@ -36,6 +37,7 @@ export const router = createBrowserRouter([
       { path: "bounties", element: <BountiesPage /> },
       { path: "bounties/:id", element: <BountyPage /> },
       { path: "earnings", element: <EarningsPage /> },
+      { path: "earnings/payout-account", element: <PayoutAccountRefresh /> },
       { path: "themes", element: <ThemesPage /> },
       { path: "themes/new", element: <NewThemePage /> },
       { path: "themes/:slug", element: <ThemePage /> },

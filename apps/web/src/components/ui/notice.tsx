@@ -37,7 +37,7 @@ export function SandboxBanner({ children }: { children: ReactNode }) {
     <div className="flex items-start gap-3 rounded-md border border-dashed border-money/60 bg-money/6 px-4 py-3 text-sm">
       <FlaskConical className="mt-0.5 size-4 shrink-0 text-money" aria-hidden />
       <p>
-        <strong className="font-semibold text-money">Sandbox.</strong> {children}
+        <strong className="font-semibold text-money">Test mode.</strong> {children}
       </p>
     </div>
   );

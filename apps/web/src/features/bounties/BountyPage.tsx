@@ -12,6 +12,7 @@ import { api, errorMessage, newIdempotencyKey } from "../../lib/api";
 import { formatMoney, humanize, timeAgo } from "../../lib/format";
 import { useMe } from "../../lib/session";
 import { useFounderAction } from "../founder/StepUp";
+import { CheckoutReturn } from "../../components/CheckoutReturn";
 import { useBounty, type BountyDetail, type Claim } from "./queries";
 
 export function BountyPage() {
@@ -46,10 +47,10 @@ export function BountyPage() {
               : ""}
           </p>
         </div>
+        <CheckoutReturn pending={bounty.status === "funding_pending"} />
         {sandbox ? (
           <SandboxBanner>
-            This bounty was funded through the sandbox provider. No real money has moved and none
-            will be paid out.
+            This bounty was funded in test mode. No real money has moved and none will be paid out.
           </SandboxBanner>
         ) : null}
       </header>
@@ -355,7 +356,7 @@ function FounderControls({ bounty }: { bounty: BountyDetail }) {
           </Button>
         ) : null}
       </div>
-      {bounty.status === "refund_pending" && bounty.funding && !bounty.funding.livemode ? (
+      {bounty.status === "refund_pending" && bounty.funding?.provider === "sandbox" ? (
         <SandboxBanner>
           The refund is waiting for the provider.{" "}
           <button
