@@ -1,11 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { Link } from "react-router";
 
 import { Button } from "../../components/ui/button";
 import { TextArea, TextField } from "../../components/ui/field";
 import { ErrorNote, Loading } from "../../components/ui/notice";
 import { api, errorMessage, type Schemas } from "../../lib/api";
 import { useMe, type Me } from "../../lib/session";
+import type { Mode } from "../../lib/theme";
+import { useTheme } from "../themes/ThemeProvider";
 
 export function SettingsPage() {
   const { data: me, isLoading } = useMe();
@@ -13,10 +16,48 @@ export function SettingsPage() {
   if (!me) return <ErrorNote>Sign in to change your settings.</ErrorNote>;
   return (
     <div className="space-y-12">
-      <h1 className="text-4xl font-semibold">Settings</h1>
+      <h1 className="text-[30px] font-bold leading-tight">Settings</h1>
+      <Appearance />
       <ProfileForm me={me} />
       <TwoFactor me={me} />
     </div>
+  );
+}
+
+function Appearance() {
+  const { theme, mode, setMode } = useTheme();
+  const modes: Array<[Mode, string]> = [
+    ["system", "Match my device"],
+    ["light", "Light"],
+    ["dark", "Dark"],
+  ];
+  return (
+    <section className="max-w-prose space-y-4">
+      <h2 className="text-xl font-bold">Appearance</h2>
+      <p className="text-sm">
+        Theme: <strong>{theme?.name ?? "Default"}</strong>.{" "}
+        <Link to="/themes" className="font-semibold text-accent hover:underline">
+          Change theme
+        </Link>
+      </p>
+      <div role="radiogroup" aria-label="Colour mode" className="flex flex-wrap gap-2">
+        {modes.map(([value, label]) => (
+          <button
+            key={value}
+            role="radio"
+            aria-checked={mode === value}
+            onClick={() => setMode(value)}
+            className={`h-9 rounded-md border px-3 text-sm font-semibold ${
+              mode === value
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-line text-muted hover:text-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -52,7 +93,7 @@ function ProfileForm({ me }: { me: Me }) {
         onChange={(e) => setAvatar(e.target.value)}
       />
       <ErrorNote>{save.error ? errorMessage(save.error) : null}</ErrorNote>
-      {save.isSuccess ? <p className="text-sm text-verdigris">Profile saved.</p> : null}
+      {save.isSuccess ? <p className="text-sm text-agent">Profile saved.</p> : null}
       <Button type="submit" disabled={save.isPending}>
         Save profile
       </Button>
@@ -85,10 +126,10 @@ function TwoFactor({ me }: { me: Me }) {
           <p className="text-sm">
             Add this key to your authenticator app, then enter the 6-digit code it shows.
           </p>
-          <code className="block break-all rounded-lg border border-line bg-slab p-3 text-sm">
+          <code className="block break-all rounded-lg border border-line bg-surface p-3 text-sm">
             {enrollment.secret}
           </code>
-          <p className="break-all text-xs text-ink-soft">{enrollment.otpauth_uri}</p>
+          <p className="break-all text-xs text-muted">{enrollment.otpauth_uri}</p>
           <TextField
             label="Code"
             inputMode="numeric"
@@ -103,11 +144,11 @@ function TwoFactor({ me }: { me: Me }) {
         </div>
       ) : (
         <>
-          <p className="text-sm text-ink-soft">
+          <p className="text-sm text-muted">
             Required for the founder account. Recommended for anyone who earns bounties.
           </p>
           <ErrorNote>{start.error ? errorMessage(start.error) : null}</ErrorNote>
-          <Button variant="quiet" onClick={() => start.mutate()} disabled={start.isPending}>
+          <Button variant="secondary" onClick={() => start.mutate()} disabled={start.isPending}>
             Set up two-factor
           </Button>
         </>

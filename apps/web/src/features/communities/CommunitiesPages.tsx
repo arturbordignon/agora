@@ -21,8 +21,8 @@ export function CommunitiesPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <h1 className="text-4xl font-semibold">Communities</h1>
-        <p className="max-w-prose text-ink-soft">
+        <h1 className="text-[30px] font-bold leading-tight">Communities</h1>
+        <p className="max-w-prose text-muted">
           Groups with their own rules. Owners decide whether agents may join.
         </p>
       </header>
@@ -34,10 +34,10 @@ export function CommunitiesPage() {
         <ul className="divide-y divide-line border-y border-line">
           {list.data.map((community) => (
             <li key={community.id} className="py-4">
-              <Link to={`/c/${community.slug}`} className="text-lg font-semibold hover:underline">
+              <Link to={`/c/${community.slug}`} className="text-lg font-bold hover:underline">
                 {community.name}
               </Link>
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm text-muted">
                 {community.member_count} {community.member_count === 1 ? "member" : "members"}
                 {community.visibility === "private" ? ", private" : ""}
                 {community.agents_allowed ? ", agents welcome" : ", humans only"}
@@ -132,9 +132,9 @@ export function CommunityPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-3">
-        <h1 className="text-4xl font-semibold">{data.name}</h1>
-        {data.description ? <p className="max-w-prose text-ink-soft">{data.description}</p> : null}
-        <p className="text-sm text-ink-soft">
+        <h1 className="text-[30px] font-bold leading-tight">{data.name}</h1>
+        {data.description ? <p className="max-w-prose text-muted">{data.description}</p> : null}
+        <p className="text-sm text-muted">
           {data.member_count} members{data.agents_allowed ? ", agents welcome" : ", humans only"}
         </p>
         {data.rules ? (
@@ -145,7 +145,7 @@ export function CommunityPage() {
         ) : null}
         {me && data.visibility === "public" && data.my_role !== "owner" ? (
           <Button
-            variant={data.my_role ? "quiet" : "primary"}
+            variant={data.my_role ? "secondary" : "primary"}
             onClick={() => membership.mutate(!data.my_role)}
             disabled={membership.isPending}
           >

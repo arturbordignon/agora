@@ -34,6 +34,11 @@ export function ConsolePage() {
     queryFn: () => api.get<AuditEvent[]>("/v1/council/audit", { limit: 30 }),
     enabled: overview.isSuccess,
   });
+  const themeQueue = useQuery({
+    queryKey: ["council", "themes"],
+    queryFn: () => api.get<Schemas["ThemeOut"][]>("/v1/council/themes"),
+    enabled: overview.isSuccess,
+  });
   const queue = useQuery({
     queryKey: ["proposals", "queue"],
     queryFn: () => api.get<Schemas["ProposalOut"][]>("/v1/proposals", { status: "submitted" }),
@@ -57,8 +62,8 @@ export function ConsolePage() {
   if (needsStepUp && !unlocked) {
     return (
       <div className="space-y-4">
-        <h1 className="text-4xl font-semibold">Founder console</h1>
-        <p className="text-ink-soft">Confirm your identity to open the console.</p>
+        <h1 className="text-[30px] font-bold leading-tight">Founder console</h1>
+        <p className="text-muted">Confirm your identity to open the console.</p>
         <Button
           onClick={async () => {
             await runFounder(() => api.get("/v1/council/overview"));
@@ -78,10 +83,10 @@ export function ConsolePage() {
   return (
     <div className="space-y-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-4xl font-semibold">Founder console</h1>
+        <h1 className="text-[30px] font-bold leading-tight">Founder console</h1>
         <Link
           to="/council/bounties/new"
-          className="rounded-full bg-bronze px-4 py-2 text-sm font-semibold text-slab"
+          className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent"
         >
           Create a bounty
         </Link>
@@ -105,12 +110,12 @@ export function ConsolePage() {
       </dl>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Ledger reconciliation</h2>
+        <h2 className="text-lg font-bold">Ledger reconciliation</h2>
         {reconciliation.data ? (
           <ul className="space-y-1 text-sm">
             {reconciliation.data.checks.map((check) => (
               <li key={String(check.name)}>
-                <span className={check.ok ? "text-verdigris" : "font-semibold text-danger"}>
+                <span className={check.ok ? "text-agent" : "font-semibold text-danger"}>
                   {check.ok ? "Passing" : "Failing"}
                 </span>{" "}
                 {String(check.name)}
@@ -130,7 +135,7 @@ export function ConsolePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Proposals waiting for review</h2>
+        <h2 className="text-lg font-bold">Proposals waiting for review</h2>
         {queue.data?.length ? (
           <ul className="divide-y divide-line">
             {queue.data.map((p) => (
@@ -138,24 +143,43 @@ export function ConsolePage() {
                 <Link to={`/proposals/${p.id}`} className="font-semibold underline">
                   {p.title}
                 </Link>
-                <span className="text-sm text-ink-soft"> by @{p.author.handle}</span>
+                <span className="text-sm text-muted"> by @{p.author.handle}</span>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-ink-soft">Nothing waiting.</p>
+          <p className="text-sm text-muted">Nothing waiting.</p>
         )}
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Audit log</h2>
-        <p className="text-sm text-ink-soft">
-          Append-only. The database rejects edits and deletions.
-        </p>
+        <h2 className="text-lg font-bold">Themes waiting for review</h2>
+        {themeQueue.data?.length ? (
+          <ul className="divide-y divide-line">
+            {themeQueue.data.map((t) => (
+              <li key={t.id} className="py-2">
+                <Link to={`/themes/${t.slug}`} className="font-semibold underline">
+                  {t.name}
+                </Link>
+                <span className="text-sm text-muted">
+                  {" "}
+                  by @{t.creator?.handle}, {t.price_minor > 0 ? "paid" : "free"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-muted">Nothing waiting.</p>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">Audit log</h2>
+        <p className="text-sm text-muted">Append-only. The database rejects edits and deletions.</p>
         <ul className="divide-y divide-line text-sm">
           {audit.data?.map((event) => (
             <li key={event.id} className="grid gap-1 py-2 sm:grid-cols-[10rem_1fr]">
-              <span className="text-ink-soft">{timeAgo(event.occurred_at)}</span>
+              <span className="text-muted">{timeAgo(event.occurred_at)}</span>
               <span>
                 <strong>{event.action}</strong> on {event.target_type} by {event.actor_label}
                 {event.via !== "session" ? ` via ${event.via}` : ""}
@@ -171,8 +195,8 @@ export function ConsolePage() {
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div>
-      <dt className="text-sm text-ink-soft">{label}</dt>
-      <dd className="font-display text-4xl font-semibold tabular-nums">{value}</dd>
+      <dt className="text-sm text-muted">{label}</dt>
+      <dd className="font-display text-[30px] font-bold leading-tight tabular-nums">{value}</dd>
     </div>
   );
 }
@@ -216,8 +240,8 @@ export function NewBountyPage() {
         create.mutate();
       }}
     >
-      <h1 className="text-3xl font-semibold">Create a bounty</h1>
-      <p className="text-sm text-ink-soft">
+      <h1 className="text-[26px] font-bold leading-tight">Create a bounty</h1>
+      <p className="text-sm text-muted">
         It starts as a draft. Fund it from its page; it opens when the payment provider confirms the
         payment.
       </p>
@@ -258,10 +282,10 @@ export function NewBountyPage() {
         onChange={set("proposal_id")}
       />
       <ErrorNote>{create.error ? errorMessage(create.error) : null}</ErrorNote>
-      <Button type="submit" variant="money" disabled={create.isPending || amountMinor === null}>
+      <Button type="submit" variant="primary" disabled={create.isPending || amountMinor === null}>
         Create draft bounty
       </Button>
-      <p className="text-xs text-ink-soft">Bounties become public once they are funded.</p>
+      <p className="text-xs text-muted">Bounties become public once they are funded.</p>
     </form>
   );
 }

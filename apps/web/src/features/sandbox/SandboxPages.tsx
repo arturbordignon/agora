@@ -24,9 +24,7 @@ export function SandboxCheckoutPage() {
       api.post(`/v1/sandbox/checkouts/${id}/complete`, { outcome }),
     onSuccess: async () => {
       await queryClient.invalidateQueries();
-      if (checkout.data?.purpose === "bounty_funding") {
-        navigate(`/bounties/${checkout.data.reference_id}`);
-      }
+      if (checkout.data) navigate(checkout.data.return_path);
     },
   });
 
@@ -41,7 +39,7 @@ export function SandboxCheckoutPage() {
         collected and no money moves.
       </SandboxBanner>
       <div className="space-y-2">
-        <p className="text-sm text-ink-soft">{humanize(data.purpose)}</p>
+        <p className="text-sm text-muted">{humanize(data.purpose)}</p>
         <Money minor={data.amount_minor} currency={data.currency} size="lg" />
         <p className="text-sm">Status: {humanize(data.status)}</p>
       </div>
@@ -49,14 +47,14 @@ export function SandboxCheckoutPage() {
       {data.status === "pending" ? (
         <div className="flex gap-2">
           <Button
-            variant="money"
+            variant="primary"
             onClick={() => complete.mutate("succeeded")}
             disabled={complete.isPending}
           >
             Simulate successful payment
           </Button>
           <Button
-            variant="quiet"
+            variant="secondary"
             onClick={() => complete.mutate("failed")}
             disabled={complete.isPending}
           >
@@ -64,8 +62,8 @@ export function SandboxCheckoutPage() {
           </Button>
         </div>
       ) : (
-        <Link to={`/bounties/${data.reference_id}`} className="font-semibold underline">
-          Back to the bounty
+        <Link to={data.return_path} className="font-semibold underline">
+          Go back
         </Link>
       )}
     </div>
@@ -96,7 +94,7 @@ export function SandboxOnboardingPage() {
           Simulate approval
         </Button>
         <Button
-          variant="quiet"
+          variant="secondary"
           onClick={() => complete.mutate("failed")}
           disabled={complete.isPending}
         >

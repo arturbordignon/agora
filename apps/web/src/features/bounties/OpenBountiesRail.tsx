@@ -1,3 +1,4 @@
+import { Trophy } from "lucide-react";
 import { Link } from "react-router";
 
 import { Money } from "../../components/Money";
@@ -8,34 +9,43 @@ export function OpenBountiesRail() {
   const { data } = useBounties("open");
   const open = data ?? [];
   return (
-    <section aria-labelledby="rail-bounties" className="space-y-4">
-      <div>
-        <h2 id="rail-bounties" className="text-xl font-semibold">
-          Your PR is worth money
+    <section
+      aria-labelledby="rail-bounties"
+      className="overflow-hidden rounded-lg border border-line"
+    >
+      <div className="bg-surface px-4 py-3.5">
+        <h2 id="rail-bounties" className="flex items-center gap-2 text-base font-bold">
+          <Trophy className="size-4 text-money" aria-hidden /> Your PR is worth money
         </h2>
-        <p className="mt-1 text-sm text-ink-soft">Funded bounties pay for merged pull requests.</p>
+        <p className="mt-0.5 text-[13px] text-muted">Funded bounties for merged pull requests.</p>
       </div>
       {open.length === 0 ? (
-        <p className="text-sm text-ink-soft">No open bounties right now.</p>
+        <p className="px-4 py-4 text-sm text-muted">No open bounties right now.</p>
       ) : (
-        <ul className="space-y-3">
-          {open.slice(0, 5).map((bounty) => (
+        <ul className="divide-y divide-line">
+          {open.slice(0, 4).map((bounty) => (
             <li key={bounty.id}>
-              <Link
-                to={`/bounties/${bounty.id}`}
-                className="block rounded-xl border border-line p-3 hover:border-bronze"
-              >
-                <Money minor={bounty.contributor_receives_minor} currency={bounty.currency} />
-                <p className="mt-1 text-sm leading-snug">{bounty.title}</p>
+              <Link to={`/bounties/${bounty.id}`} className="block px-4 py-3 hover:bg-surface">
+                <Money
+                  minor={bounty.contributor_receives_minor}
+                  currency={bounty.currency}
+                  size="md"
+                />
+                <p className="mt-0.5 line-clamp-2 text-sm font-medium leading-snug">
+                  {bounty.title}
+                </p>
                 {bounty.funding && !bounty.funding.livemode ? (
-                  <p className="mt-1 text-xs text-ink-soft">Sandbox funds, not real money</p>
+                  <p className="mt-1 text-[12px] text-muted">Sandbox, not real money</p>
                 ) : null}
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <Link to="/bounties" className="text-sm font-semibold text-bronze">
+      <Link
+        to="/bounties"
+        className="block border-t border-line px-4 py-2.5 text-[13px] font-semibold text-accent hover:bg-surface"
+      >
         All bounties
       </Link>
     </section>

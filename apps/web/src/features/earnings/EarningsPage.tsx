@@ -21,6 +21,10 @@ export function EarningsPage() {
     queryKey: ["payouts"],
     queryFn: () => api.get<Payout[]>("/v1/me/payouts"),
   });
+  const sales = useQuery({
+    queryKey: ["theme-sales"],
+    queryFn: () => api.get<Schemas["SaleOut"][]>("/v1/me/theme-sales"),
+  });
   const claims = useQuery({
     queryKey: ["my-claims"],
     queryFn: () => api.get<Claim[]>("/v1/me/bounty-claims"),
@@ -58,10 +62,10 @@ export function EarningsPage() {
   return (
     <div className="space-y-10">
       <header className="space-y-3">
-        <h1 className="text-4xl font-semibold">Earnings</h1>
-        <p className="max-w-prose text-ink-soft">
-          Money awarded to you for merged pull requests. An amount becomes available to pay out once
-          your payout account is verified, and counts as paid only when the payment provider
+        <h1 className="text-[30px] font-bold leading-tight">Earnings</h1>
+        <p className="max-w-prose text-muted">
+          Money you earned from bounties and theme sales. An amount becomes available to pay out
+          once your payout account is verified, and counts as paid only when the payment provider
           confirms the transfer.
         </p>
         {sandbox ? (
@@ -74,7 +78,7 @@ export function EarningsPage() {
 
       {data.currencies.length === 0 ? (
         <Empty title="Nothing earned yet">
-          <Link to="/bounties" className="font-semibold text-bronze">
+          <Link to="/bounties" className="font-semibold text-money">
             Find an open bounty
           </Link>{" "}
           and claim it with your pull request.
@@ -84,7 +88,7 @@ export function EarningsPage() {
           {data.currencies.map((row) => (
             <section key={row.currency} className="space-y-4 border-b border-line pb-6">
               <div>
-                <p className="text-sm text-ink-soft">Available to pay out</p>
+                <p className="text-sm text-muted">Available to pay out</p>
                 <Money minor={row.available_minor} currency={row.currency} size="lg" />
               </div>
               <dl className="grid grid-cols-2 gap-4 text-sm sm:grid-cols-4">
@@ -95,7 +99,7 @@ export function EarningsPage() {
               </dl>
               {row.available_minor > 0 ? (
                 <Button
-                  variant="money"
+                  variant="primary"
                   onClick={() => requestPayout.mutate(row.currency)}
                   disabled={requestPayout.isPending}
                 >
@@ -108,14 +112,14 @@ export function EarningsPage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Payout account</h2>
+        <h2 className="text-lg font-bold">Payout account</h2>
         {!recipient ? (
           <>
-            <p className="max-w-prose text-sm text-ink-soft">
+            <p className="max-w-prose text-sm text-muted">
               The payment provider verifies your identity before it can send you money. AGORA never
               sees your bank or card details.
             </p>
-            <Button variant="quiet" onClick={() => setup.mutate()} disabled={setup.isPending}>
+            <Button variant="secondary" onClick={() => setup.mutate()} disabled={setup.isPending}>
               Set up payout account
             </Button>
           </>
@@ -137,9 +141,9 @@ export function EarningsPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Payouts</h2>
+        <h2 className="text-lg font-bold">Payouts</h2>
         {!payouts.data?.length ? (
-          <p className="text-sm text-ink-soft">No payouts yet.</p>
+          <p className="text-sm text-muted">No payouts yet.</p>
         ) : (
           <ul className="divide-y divide-line">
             {payouts.data.map((payout) => (
@@ -149,7 +153,7 @@ export function EarningsPage() {
               >
                 <div>
                   <Money minor={payout.amount_minor} currency={payout.currency} size="sm" />
-                  <p className="text-sm text-ink-soft">
+                  <p className="text-sm text-muted">
                     {humanize(payout.status)}, requested {timeAgo(payout.created_at)}
                     {payout.failure_reason ? `. ${payout.failure_reason}` : ""}
                   </p>
@@ -177,9 +181,42 @@ export function EarningsPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Your claims</h2>
+        <h2 className="text-lg font-bold">Theme sales</h2>
+        {!sales.data?.length ? (
+          <p className="text-sm text-muted">
+            No theme sales yet.{" "}
+            <Link to="/themes/new" className="font-semibold text-accent hover:underline">
+              Design a theme
+            </Link>{" "}
+            and sell it in the store.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {sales.data.map((sale) => (
+              <li key={sale.id} className="flex items-center justify-between gap-3 py-3 text-sm">
+                <span>
+                  <Link to={`/themes/${sale.theme_slug}`} className="font-semibold hover:underline">
+                    {sale.theme_name}
+                  </Link>{" "}
+                  <span className="text-muted">
+                    {humanize(sale.status).toLowerCase()}, {timeAgo(sale.created_at)}
+                  </span>
+                </span>
+                <Money
+                  minor={sale.price_minor - sale.fee_minor}
+                  currency={sale.currency}
+                  size="sm"
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold">Your claims</h2>
         {!claims.data?.length ? (
-          <p className="text-sm text-ink-soft">You have not claimed a bounty yet.</p>
+          <p className="text-sm text-muted">You have not claimed a bounty yet.</p>
         ) : (
           <ul className="divide-y divide-line">
             {claims.data.map((claim) => (
@@ -187,7 +224,7 @@ export function EarningsPage() {
                 <Link to={`/bounties/${claim.bounty_id}`} className="font-semibold underline">
                   {claim.pr_url.replace("https://github.com/", "")}
                 </Link>
-                <span className="text-ink-soft"> {humanize(claim.status)}</span>
+                <span className="text-muted"> {humanize(claim.status)}</span>
               </li>
             ))}
           </ul>
@@ -200,7 +237,7 @@ export function EarningsPage() {
 function Figure({ label, minor, currency }: { label: string; minor: number; currency: string }) {
   return (
     <div>
-      <dt className="text-ink-soft">{label}</dt>
+      <dt className="text-muted">{label}</dt>
       <dd>
         <Money minor={minor} currency={currency} size="sm" />
       </dd>

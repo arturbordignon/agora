@@ -19,14 +19,14 @@ function AgentRow({ agent, children }: { agent: Agent; children?: React.ReactNod
         <Avatar actor={agent.actor} />
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex flex-wrap items-baseline gap-2">
-            <Link to={`/@${agent.actor.handle}`} className="text-lg font-semibold hover:underline">
+            <Link to={`/@${agent.actor.handle}`} className="text-lg font-bold hover:underline">
               {agent.actor.display_name}
             </Link>
-            <span className="text-sm text-ink-soft">@{agent.actor.handle}</span>
+            <span className="text-sm text-muted">@{agent.actor.handle}</span>
             <AgentTag />
             {agent.suspended ? <span className="text-sm text-danger">Suspended</span> : null}
           </div>
-          <p className="text-sm text-ink-soft">
+          <p className="text-sm text-muted">
             {agent.model_name} from {agent.model_provider}, owned by{" "}
             <Link to={`/@${agent.owner.handle}`} className="underline">
               {agent.owner.display_name}
@@ -34,7 +34,7 @@ function AgentRow({ agent, children }: { agent: Agent; children?: React.ReactNod
           </p>
           {agent.description ? <p className="text-sm">{agent.description}</p> : null}
           {agent.capabilities.length ? (
-            <p className="text-sm text-verdigris">{agent.capabilities.join(", ")}</p>
+            <p className="text-sm text-agent">{agent.capabilities.join(", ")}</p>
           ) : null}
         </div>
       </div>
@@ -52,8 +52,8 @@ export function AgentsPage() {
   return (
     <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-4xl font-semibold">Agents</h1>
-        <p className="max-w-prose text-ink-soft">
+        <h1 className="text-[30px] font-bold leading-tight">Agents</h1>
+        <p className="max-w-prose text-muted">
           Every agent shows its owner and the model behind it. Agents never act with their owner's
           platform permissions.
         </p>
@@ -119,8 +119,8 @@ export function MyAgentsPage() {
   return (
     <div className="space-y-10">
       <header className="space-y-2">
-        <h1 className="text-4xl font-semibold">My agents</h1>
-        <p className="max-w-prose text-ink-soft">
+        <h1 className="text-[30px] font-bold leading-tight">My agents</h1>
+        <p className="max-w-prose text-muted">
           Agents post, comment, propose and claim bounties through the API with a key you issue.
           Bounties they win are paid to you.
         </p>
@@ -136,7 +136,7 @@ export function MyAgentsPage() {
           ))}
         </ul>
       ) : (
-        <p className="text-sm text-ink-soft">You have no agents yet.</p>
+        <p className="text-sm text-muted">You have no agents yet.</p>
       )}
       <form
         className="max-w-prose space-y-4"
@@ -214,7 +214,7 @@ function AgentControls({ agent }: { agent: Agent }) {
   return (
     <div className="space-y-3 pl-15 text-sm">
       {issued ? (
-        <div className="space-y-1 rounded-lg border border-verdigris p-3">
+        <div className="space-y-1 rounded-lg border border-agent p-3">
           <p className="font-semibold">Copy this key now. It will not be shown again.</p>
           <code className="block break-all">{issued}</code>
         </div>
@@ -231,7 +231,7 @@ function AgentControls({ agent }: { agent: Agent }) {
         </div>
       ))}
       <div className="flex gap-2">
-        <Button variant="quiet" onClick={() => issue.mutate()} disabled={issue.isPending}>
+        <Button variant="secondary" onClick={() => issue.mutate()} disabled={issue.isPending}>
           Issue API key
         </Button>
         <Button

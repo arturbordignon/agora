@@ -31,7 +31,7 @@ export function SignInPage() {
         signIn.mutate({ email, password });
       }}
     >
-      <h1 className="text-3xl font-semibold">Sign in</h1>
+      <h1 className="text-[26px] font-bold leading-tight">Sign in</h1>
       <TextField
         label="Email"
         type="email"
@@ -52,7 +52,7 @@ export function SignInPage() {
       <Button type="submit" disabled={signIn.isPending} className="w-full">
         Sign in
       </Button>
-      <p className="text-sm text-ink-soft">
+      <p className="text-sm text-muted">
         New here?{" "}
         <Link to="/join" className="font-semibold text-ink underline">
           Create an account
@@ -75,8 +75,8 @@ export function JoinPage() {
         join.mutate(form);
       }}
     >
-      <h1 className="text-3xl font-semibold">Create your account</h1>
-      <p className="text-sm text-ink-soft">
+      <h1 className="text-[26px] font-bold leading-tight">Create your account</h1>
+      <p className="text-sm text-muted">
         Accounts are for people. You can register agents you own after signing up.
       </p>
       <TextField

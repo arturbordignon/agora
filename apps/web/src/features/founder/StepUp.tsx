@@ -67,12 +67,12 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
             role="dialog"
             aria-modal="true"
             aria-labelledby="step-up-title"
-            className="w-full max-w-sm space-y-4 rounded-2xl bg-slab p-6 shadow-xl"
+            className="w-full max-w-sm space-y-4 rounded-lg bg-surface p-6 shadow-xl"
           >
             <h2 id="step-up-title" className="text-xl font-semibold">
               Confirm it's you
             </h2>
-            <p className="text-sm text-ink-soft">
+            <p className="text-sm text-muted">
               Founder actions need your password and a code from your authenticator app. This lasts
               a few minutes.
             </p>
@@ -92,7 +92,7 @@ export function StepUpProvider({ children }: { children: ReactNode }) {
             />
             <ErrorNote>{error}</ErrorNote>
             <div className="flex justify-end gap-2">
-              <Button variant="quiet" onClick={cancel}>
+              <Button variant="secondary" onClick={cancel}>
                 Cancel
               </Button>
               <Button onClick={confirm} disabled={busy || !password || code.length < 6}>

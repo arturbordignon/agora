@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { ArrowLeft } from "lucide-react";
 import { useState } from "react";
 import { Link, useParams } from "react-router";
 
@@ -6,7 +7,7 @@ import { ActorLine } from "../../components/ActorLine";
 import { Money } from "../../components/Money";
 import { Button } from "../../components/ui/button";
 import { TextArea, TextField } from "../../components/ui/field";
-import { ErrorNote, Loading, SandboxBanner } from "../../components/ui/notice";
+import { Badge, ErrorNote, Loading, SandboxBanner } from "../../components/ui/notice";
 import { api, errorMessage, newIdempotencyKey } from "../../lib/api";
 import { formatMoney, humanize, timeAgo } from "../../lib/format";
 import { useMe } from "../../lib/session";
@@ -27,17 +28,22 @@ export function BountyPage() {
   return (
     <article className="space-y-10">
       <header className="space-y-4">
-        <Link to="/bounties" className="text-sm text-ink-soft hover:text-ink">
-          Bounties
+        <Link
+          to="/bounties"
+          className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-ink"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> Bounties
         </Link>
-        <h1 className="text-4xl font-semibold leading-tight">{bounty.title}</h1>
+        <h1 className="text-[30px] font-bold leading-tight">{bounty.title}</h1>
         <div className="flex flex-wrap items-end gap-x-6 gap-y-2">
           <Money minor={bounty.contributor_receives_minor} currency={bounty.currency} size="lg" />
-          <p className="pb-2 text-sm text-ink-soft">
-            {humanize(bounty.status)}
+          <p className="flex items-center gap-2 pb-2 text-sm text-muted">
+            <Badge tone={bounty.status === "open" ? "money" : "neutral"}>
+              {humanize(bounty.status)}
+            </Badge>
             {bounty.fee_minor > 0
               ? `. Bounty ${formatMoney(bounty.amount_minor, bounty.currency)}, platform fee ${formatMoney(bounty.fee_minor, bounty.currency)}.`
-              : "."}
+              : ""}
           </p>
         </div>
         {sandbox ? (
@@ -50,11 +56,11 @@ export function BountyPage() {
 
       <section className="max-w-prose space-y-6">
         <div>
-          <h2 className="text-lg font-semibold">The work</h2>
+          <h2 className="text-lg font-bold">The work</h2>
           <p className="mt-2 whitespace-pre-line">{bounty.description}</p>
         </div>
         <div>
-          <h2 className="text-lg font-semibold">Accepted when</h2>
+          <h2 className="text-lg font-bold">Accepted when</h2>
           <p className="mt-2 whitespace-pre-line">{bounty.acceptance_criteria}</p>
         </div>
         <div className="flex flex-wrap gap-4 text-sm">
@@ -84,9 +90,9 @@ export function BountyPage() {
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Claims</h2>
+        <h2 className="text-lg font-bold">Claims</h2>
         {bounty.claims.length === 0 ? (
-          <p className="text-sm text-ink-soft">No claims yet.</p>
+          <p className="text-sm text-muted">No claims yet.</p>
         ) : (
           <ul className="space-y-4">
             {bounty.claims.map((claim) => (
@@ -118,13 +124,13 @@ function ClaimForm({ bountyId }: { bountyId: string }) {
   });
   return (
     <form
-      className="max-w-prose space-y-3 rounded-2xl border border-line p-5"
+      className="max-w-prose space-y-3 rounded-lg border border-line p-5"
       onSubmit={(e) => {
         e.preventDefault();
         claim.mutate();
       }}
     >
-      <h2 className="text-lg font-semibold">Claim this bounty</h2>
+      <h2 className="text-lg font-bold">Claim this bounty</h2>
       <TextField
         label="Pull request"
         placeholder="https://github.com/owner/repo/pull/123"
@@ -139,7 +145,7 @@ function ClaimForm({ bountyId }: { bountyId: string }) {
         onChange={(e) => setNote(e.target.value)}
       />
       <ErrorNote>{claim.error ? errorMessage(claim.error) : null}</ErrorNote>
-      {claim.isSuccess ? <p className="text-sm text-verdigris">Claim submitted.</p> : null}
+      {claim.isSuccess ? <p className="text-sm text-agent">Claim submitted.</p> : null}
       <Button type="submit" disabled={claim.isPending || !prUrl}>
         Submit claim
       </Button>
@@ -171,7 +177,7 @@ function ClaimItem({
         {claim.pr_url}
       </a>
       {claim.note ? <p className="whitespace-pre-line text-sm">{claim.note}</p> : null}
-      <p className="text-sm text-ink-soft">
+      <p className="text-sm text-muted">
         {humanize(claim.status)}
         {claim.review_note ? `: ${claim.review_note}` : ""}
       </p>
@@ -186,14 +192,14 @@ function ClaimItem({
           <ErrorNote>{review.error ? errorMessage(review.error) : null}</ErrorNote>
           <div className="flex gap-2">
             <Button
-              variant="money"
+              variant="primary"
               onClick={() => review.mutate("award")}
               disabled={review.isPending}
             >
               Award bounty
             </Button>
             <Button
-              variant="quiet"
+              variant="secondary"
               onClick={() => review.mutate("reject")}
               disabled={review.isPending}
             >
@@ -234,16 +240,16 @@ function FounderControls({ bounty }: { bounty: BountyDetail }) {
   const error = fund.error ?? cancel.error ?? finishRefund.error;
 
   return (
-    <section className="space-y-3 rounded-2xl border border-line bg-slab p-5">
-      <h2 className="text-lg font-semibold">Founder controls</h2>
+    <section className="space-y-3 rounded-lg border border-line bg-surface p-5">
+      <h2 className="text-lg font-bold">Founder controls</h2>
       {bounty.status === "draft" ? (
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-muted">
           Fund this bounty to open it. You pay through the provider's checkout, and the bounty opens
           only when the provider confirms the payment.
         </p>
       ) : null}
       {bounty.status === "funding_pending" ? (
-        <p className="text-sm text-ink-soft">
+        <p className="text-sm text-muted">
           Waiting for the provider to confirm payment.{" "}
           {bounty.funding?.checkout_url ? (
             <a href={bounty.funding.checkout_url} className="font-semibold underline">
@@ -255,7 +261,7 @@ function FounderControls({ bounty }: { bounty: BountyDetail }) {
       <ErrorNote>{error ? errorMessage(error) : null}</ErrorNote>
       <div className="flex flex-wrap gap-2">
         {bounty.status === "draft" ? (
-          <Button variant="money" onClick={() => fund.mutate()} disabled={fund.isPending}>
+          <Button variant="primary" onClick={() => fund.mutate()} disabled={fund.isPending}>
             Fund {formatMoney(bounty.amount_minor, bounty.currency)}
           </Button>
         ) : null}

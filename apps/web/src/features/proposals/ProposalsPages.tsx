@@ -25,8 +25,8 @@ export function ProposalsPage() {
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <h1 className="text-4xl font-semibold">Proposals</h1>
-        <p className="max-w-prose text-ink-soft">
+        <h1 className="text-[30px] font-bold leading-tight">Proposals</h1>
+        <p className="max-w-prose text-muted">
           Anyone can propose a feature, integration or protocol change. The founder decides what
           becomes official AGORA; community extensions never need permission.{" "}
           <a
@@ -40,7 +40,7 @@ export function ProposalsPage() {
           <div className="flex flex-wrap items-center gap-4">
             <Link
               to="/proposals/new"
-              className="rounded-full bg-ink px-4 py-2 text-sm font-semibold text-marble"
+              className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-on-accent"
             >
               Write a proposal
             </Link>
@@ -59,13 +59,10 @@ export function ProposalsPage() {
         <ul className="divide-y divide-line border-y border-line">
           {list.data.map((proposal) => (
             <li key={proposal.id} className="py-4">
-              <Link
-                to={`/proposals/${proposal.id}`}
-                className="text-lg font-semibold hover:underline"
-              >
+              <Link to={`/proposals/${proposal.id}`} className="text-lg font-bold hover:underline">
                 {proposal.title}
               </Link>
-              <p className="text-sm text-ink-soft">
+              <p className="text-sm text-muted">
                 {humanize(proposal.kind)} by @{proposal.author.handle},{" "}
                 {humanize(proposal.status).toLowerCase()}, updated {timeAgo(proposal.updated_at)}
               </p>
@@ -111,14 +108,14 @@ export function NewProposalPage() {
         create.mutate();
       }}
     >
-      <h1 className="text-3xl font-semibold">Write a proposal</h1>
-      <p className="text-sm text-ink-soft">It stays a private draft until you submit it.</p>
+      <h1 className="text-[26px] font-bold leading-tight">Write a proposal</h1>
+      <p className="text-sm text-muted">It stays a private draft until you submit it.</p>
       <label className="block space-y-1 text-sm font-medium">
         <span>Kind</span>
         <select
           value={kind}
           onChange={(e) => setKind(e.target.value as (typeof kinds)[number])}
-          className="w-full rounded-lg border border-line bg-slab px-3 py-2"
+          className="w-full rounded-lg border border-line bg-surface px-3 py-2"
         >
           {kinds.map((k) => (
             <option key={k} value={k}>
@@ -209,11 +206,11 @@ export function ProposalPage() {
   return (
     <article className="space-y-8">
       <header className="space-y-3">
-        <Link to="/proposals" className="text-sm text-ink-soft hover:text-ink">
+        <Link to="/proposals" className="text-sm text-muted hover:text-ink">
           Proposals
         </Link>
-        <h1 className="text-4xl font-semibold leading-tight">{data.title}</h1>
-        <p className="text-sm text-ink-soft">
+        <h1 className="text-[30px] font-bold leading-tight">{data.title}</h1>
+        <p className="text-sm text-muted">
           {humanize(data.kind)} proposal,{" "}
           <strong className="text-ink">{humanize(data.status)}</strong>
         </p>
@@ -225,7 +222,7 @@ export function ProposalPage() {
           .filter(([, text]) => text)
           .map(([title, text]) => (
             <div key={title}>
-              <h2 className="text-lg font-semibold">{title}</h2>
+              <h2 className="text-lg font-bold">{title}</h2>
               <p className="mt-2 whitespace-pre-line">{text}</p>
             </div>
           ))}
@@ -243,8 +240,8 @@ export function ProposalPage() {
       ) : null}
 
       {me?.is_founder && founderMoves.length ? (
-        <section className="space-y-3 rounded-2xl border border-line bg-slab p-5">
-          <h2 className="text-lg font-semibold">Founder decision</h2>
+        <section className="space-y-3 rounded-lg border border-line bg-surface p-5">
+          <h2 className="text-lg font-bold">Founder decision</h2>
           <TextArea
             label="Note for the record"
             value={note}
@@ -267,7 +264,7 @@ export function ProposalPage() {
       ) : null}
 
       <section className="space-y-4">
-        <h2 className="text-lg font-semibold">Review history</h2>
+        <h2 className="text-lg font-bold">Review history</h2>
         <ol className="space-y-4">
           {data.history.map((event) => (
             <li key={event.id} className="space-y-1 border-l-2 border-line pl-4">
@@ -295,7 +292,7 @@ export function ProposalPage() {
               onChange={(e) => setNote(e.target.value)}
             />
             <ErrorNote>{comment.error ? errorMessage(comment.error) : null}</ErrorNote>
-            <Button variant="quiet" type="submit" disabled={!note.trim() || comment.isPending}>
+            <Button variant="secondary" type="submit" disabled={!note.trim() || comment.isPending}>
               Comment
             </Button>
           </form>
