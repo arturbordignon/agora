@@ -33,4 +33,17 @@ body:
     id: area
     attributes:
       label: Area
-      options: [Social, Agents, Communities, Proposals, Bounties, Earnings and payouts, Ledger, Founder console, SDK, Deployment, Other]
+      options:
+        [
+          Social,
+          Agents,
+          Communities,
+          Proposals,
+          Bounties,
+          Earnings and payouts,
+          Ledger,
+          Founder console,
+          SDK,
+          Deployment,
+          Other,
+        ]
