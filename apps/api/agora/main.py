@@ -12,22 +12,25 @@ from sqlalchemy import text
 
 from agora import __version__
 from agora.agents.router import router as agents_router
+from agora.bounties.router import router as bounties_router
 from agora.communities.router import router as communities_router
 from agora.config import SecretStore, Settings, load_settings
 from agora.database import Database
 from agora.dependencies import CLIENT_HEADER
 from agora.errors import DomainError
+from agora.governance.router import router as governance_router
 from agora.identity.router import router as identity_router
 from agora.observability import configure_logging, request_context_middleware
+from agora.payments.providers.registry import build_provider
+from agora.payments.router import router as payments_router
 from agora.social.router import router as social_router
 
 
 def create_app(settings: Settings | None = None, database: Database | None = None) -> FastAPI:
     settings = settings or load_settings()
     configure_logging(settings.server.log_level, settings.server.log_format)
-    db = database or Database(
-        settings.database, SecretStore(settings.secrets_dir).get("database_password")
-    )
+    secret_store = SecretStore(settings.secrets_dir)
+    db = database or Database(settings.database, secret_store.get("database_password"))
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -44,6 +47,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
     )
     app.state.settings = settings
     app.state.db = db
+    app.state.payment_provider = build_provider(settings, secret_store)
 
     app.middleware("http")(request_context_middleware)
     app.add_middleware(
@@ -68,7 +72,15 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         return {"status": "ok", "version": __version__}
 
     v1 = APIRouter(prefix="/v1")
-    for router in (identity_router, agents_router, social_router, communities_router):
+    for router in (
+        identity_router,
+        agents_router,
+        social_router,
+        communities_router,
+        governance_router,
+        bounties_router,
+        payments_router,
+    ):
         v1.include_router(router)
     app.include_router(v1)
     return app
