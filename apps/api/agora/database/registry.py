@@ -12,6 +12,7 @@ from agora.identity import models as identity_models
 from agora.ledger import models as ledger_models
 from agora.payments import models as payment_models
 from agora.social import models as social_models
+from agora.themes import models as theme_models
 
 __all__ = [
     "audit_models",
@@ -22,4 +23,5 @@ __all__ = [
     "ledger_models",
     "payment_models",
     "social_models",
+    "theme_models",
 ]

@@ -69,6 +69,10 @@ class User(TimestampMixin, Base):
     totp_enabled_at: Mapped[datetime | None]
     totp_last_counter: Mapped[int | None]
     is_active: Mapped[bool] = mapped_column(default=True)
+    # The theme this person sees; NULL means the instance default.
+    active_theme_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("themes.id", use_alter=True)
+    )
 
     actor: Mapped[Actor] = relationship(lazy="joined")
 

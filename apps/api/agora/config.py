@@ -104,6 +104,14 @@ class BountySettings(Section):
     min_amount_minor: int = Field(default=1000, ge=1)
 
 
+class ThemeSettings(Section):
+    enabled: bool = True
+    # Fee on paid theme sales, in basis points (100 = 1%).
+    platform_fee_bps: int = Field(default=0, ge=0, le=5000)
+    min_price_minor: int = Field(default=500, ge=1)
+    max_price_minor: int = Field(default=50_000, ge=1)
+
+
 class Settings(Section):
     server: ServerSettings = ServerSettings()
     database: DatabaseSettings = DatabaseSettings()
@@ -111,6 +119,7 @@ class Settings(Section):
     agents: AgentSettings = AgentSettings()
     payments: PaymentSettings = PaymentSettings()
     bounties: BountySettings = BountySettings()
+    themes: ThemeSettings = ThemeSettings()
     secrets_dir: str = "/run/secrets"
     # Set by the loader: the file the settings came from, for diagnostics.
     source: str = "defaults"

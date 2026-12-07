@@ -26,6 +26,8 @@ from agora.payments.providers.registry import build_provider
 from agora.payments.router import router as payments_router
 from agora.payments.service import ensure_environment_consistent
 from agora.social.router import router as social_router
+from agora.themes import service as themes
+from agora.themes.router import router as themes_router
 
 
 def create_app(settings: Settings | None = None, database: Database | None = None) -> FastAPI:
@@ -36,8 +38,9 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-        if app.state.payment_provider is not None:
-            with db.transaction() as session:
+        with db.transaction() as session:
+            themes.sync_official_themes(session, settings.payments.default_currency)
+            if app.state.payment_provider is not None:
                 ensure_environment_consistent(session, app.state.payment_provider)
         yield
         if database is None:
@@ -86,6 +89,7 @@ def create_app(settings: Settings | None = None, database: Database | None = Non
         console_router,
         bounties_router,
         payments_router,
+        themes_router,
     ):
         v1.include_router(router)
     app.include_router(v1)
