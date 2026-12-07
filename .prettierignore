@@ -1,0 +1,11 @@
+node_modules
+dist
+.venv
+pnpm-lock.yaml
+uv.lock
+packages/api-client/openapi.json
+packages/api-client/src/schema.d.ts
+**/*.py
+**/*.md
+playwright-report
+test-results
