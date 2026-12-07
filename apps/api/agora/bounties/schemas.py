@@ -22,6 +22,7 @@ class BountyCreateIn(BaseModel):
 
 class FundingOut(BaseModel):
     payment_id: uuid.UUID
+    provider: str
     status: PaymentStatus
     # False means sandbox: no real money has moved.
     livemode: bool

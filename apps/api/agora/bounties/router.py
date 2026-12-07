@@ -69,6 +69,7 @@ def _bounty_out(
         is_payer = viewer is not None and viewer.user_id == payment.payer_user_id
         funding = FundingOut(
             payment_id=payment.id,
+            provider=payment.provider,
             status=payment.status,
             livemode=payment.livemode,
             checkout_url=payment.checkout_url if is_payer else None,
@@ -203,7 +204,14 @@ def fund_bounty(
     key: IdempotencyKey,
 ) -> BountyDetailOut:
     """Start the provider checkout. The bounty opens only after the provider confirms payment."""
-    service.fund(db, payments.require_provider(provider), principal, bounty_id, key)
+    service.fund(
+        db,
+        payments.require_provider(provider),
+        principal,
+        bounty_id,
+        key,
+        settings.server.web_origin,
+    )
     return _detail(db, settings, service.get(db, bounty_id), principal)
 
 

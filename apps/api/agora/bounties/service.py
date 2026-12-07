@@ -146,6 +146,7 @@ def fund(
     principal: Principal,
     bounty_id: uuid.UUID,
     idempotency_key: str,
+    web_origin: str,
 ) -> Payment:
     ensure_founder(principal)
     bounty = get(db, bounty_id, lock=True)
@@ -167,6 +168,7 @@ def fund(
         currency=bounty.currency,
         description=f"AGORA bounty: {bounty.title}",
         idempotency_key=idempotency_key,
+        return_url=f"{web_origin.rstrip('/')}/bounties/{bounty.id}",
     )
     bounty.status = BountyStatus.FUNDING_PENDING
     bounty.funding_payment_id = payment.id
@@ -425,6 +427,16 @@ def award(
         reference_type="bounty",
         reference_id=bounty.id,
         lines=lines,
+    )
+    assert bounty.funding_payment_id is not None
+    payments.add_earning(
+        db,
+        user_id=item.payee_user_id,
+        currency=bounty.currency,
+        amount_minor=bounty.amount_minor - fee,
+        source_payment_id=bounty.funding_payment_id,
+        kind="bounty_award",
+        reference_id=bounty.id,
     )
     item.status = ClaimStatus.ACCEPTED
     item.review_note = note

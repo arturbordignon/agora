@@ -396,6 +396,7 @@ def acquire(
         currency=purchase.currency,
         description=f"AGORA theme: {theme.name}",
         idempotency_key=f"{principal.user_id}:{idempotency_key}",
+        return_url=f"{settings.server.web_origin.rstrip('/')}/themes/{theme.slug}",
     )
     purchase.payment_id = payment.id
     return theme, payment
@@ -431,6 +432,15 @@ class ThemePurchaseHandler:
     def on_payment_succeeded(self, db: Session, payment: Payment) -> None:
         purchase = _purchase(db, payment.reference_id)
         purchase.status = PurchaseStatus.PAID
+        payments.add_earning(
+            db,
+            user_id=purchase.payee_user_id,
+            currency=purchase.currency,
+            amount_minor=purchase.price_minor - purchase.fee_minor,
+            source_payment_id=payment.id,
+            kind="theme_sale",
+            reference_id=purchase.id,
+        )
         db.add(
             ThemeLicense(
                 theme_id=purchase.theme_id,
@@ -481,12 +491,14 @@ class ThemePurchaseHandler:
             lines=lines,
         )
         purchase.status = PurchaseStatus.REFUNDED
+        payments.cancel_lots(db, payment.id)
         license_ = db.scalar(select(ThemeLicense).where(ThemeLicense.purchase_id == purchase.id))
         if license_ is not None and license_.revoked_at is None:
             license_.revoked_at = utcnow()
 
     def on_refund_failed(self, db: Session, payment: Payment) -> None:
         purchase = _purchase(db, payment.reference_id)
+        payments.release_lots(db, payment.id)
         if purchase.status is PurchaseStatus.REFUND_PENDING:
             purchase.status = PurchaseStatus.PAID
 
@@ -507,12 +519,9 @@ def refund(
     purchase = _purchase(db, purchase_id)
     if purchase.status is not PurchaseStatus.PAID or purchase.payment_id is None:
         raise InvalidTransition("only paid purchases can be refunded")
-    net = purchase.price_minor - purchase.fee_minor
-    if payments.available_for_payout(db, purchase.payee_user_id, purchase.currency) < net:
-        raise Conflict(
-            "the creator has already been paid this money; refund it outside AGORA",
-            code="refund_not_covered",
-        )
+    # Freezes the creator's earning so it cannot be paid out while refunding;
+    # refused if it was already paid out.
+    payments.hold_lots(db, purchase.payment_id)
     payment = db.get(Payment, purchase.payment_id)
     assert payment is not None
     payments.request_refund(db, payments.require_provider(provider), payment, principal)

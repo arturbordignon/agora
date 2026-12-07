@@ -23,6 +23,7 @@ from agora.governance.console import router as console_router
 from agora.governance.router import router as governance_router
 from agora.identity.router import router as identity_router
 from agora.observability import configure_logging, request_context_middleware
+from agora.payments.providers.base import PaymentProvider
 from agora.payments.providers.registry import build_provider
 from agora.payments.router import router as payments_router
 from agora.payments.service import ensure_environment_consistent
@@ -35,6 +36,7 @@ def create_app(
     settings: Settings | None = None,
     database: Database | None = None,
     pull_requests: PullRequestSource | None = None,
+    payment_provider: PaymentProvider | None = None,
 ) -> FastAPI:
     settings = settings or load_settings()
     configure_logging(settings.server.log_level, settings.server.log_format)
@@ -60,7 +62,7 @@ def create_app(
     )
     app.state.settings = settings
     app.state.db = db
-    app.state.payment_provider = build_provider(settings, secret_store)
+    app.state.payment_provider = payment_provider or build_provider(settings, secret_store)
     app.state.pull_requests = pull_requests or GitHubPullRequests(secret_store.get("github_token"))
 
     app.middleware("http")(request_context_middleware)
