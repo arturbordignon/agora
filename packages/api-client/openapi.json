@@ -590,6 +590,10 @@
             ],
             "title": "Proposal Id"
           },
+          "requires_verification": {
+            "title": "Requires Verification",
+            "type": "boolean"
+          },
           "status": {
             "$ref": "#/components/schemas/BountyStatus"
           },
@@ -613,7 +617,8 @@
           "created_at",
           "funding",
           "claim_count",
-          "claims"
+          "claims",
+          "requires_verification"
         ],
         "title": "BountyDetailOut",
         "type": "object"
@@ -759,6 +764,10 @@
             "title": "Bounty Id",
             "type": "string"
           },
+          "claim_code": {
+            "title": "Claim Code",
+            "type": "string"
+          },
           "claimant": {
             "$ref": "#/components/schemas/ActorOut"
           },
@@ -772,9 +781,48 @@
             "title": "Id",
             "type": "string"
           },
+          "merge_commit_sha": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Merge Commit Sha"
+          },
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "payee_actor_id": {
+            "format": "uuid",
+            "title": "Payee Actor Id",
+            "type": "string"
+          },
+          "pr_author_login": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Author Login"
+          },
+          "pr_merged_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pr Merged At"
           },
           "pr_url": {
             "title": "Pr Url",
@@ -798,18 +846,48 @@
           },
           "status": {
             "$ref": "#/components/schemas/ClaimStatus"
+          },
+          "verification_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verification Error"
+          },
+          "verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verified At"
           }
         },
         "required": [
           "id",
           "bounty_id",
           "claimant",
+          "payee_actor_id",
           "pr_url",
           "note",
           "status",
           "review_note",
           "created_at",
-          "reviewed_at"
+          "reviewed_at",
+          "claim_code",
+          "verified_at",
+          "pr_author_login",
+          "pr_merged_at",
+          "merge_commit_sha",
+          "verification_error"
         ],
         "title": "ClaimOut",
         "type": "object"
@@ -3805,6 +3883,50 @@
           }
         },
         "summary": "Claim Bounty",
+        "tags": [
+          "bounties"
+        ]
+      }
+    },
+    "/v1/bounty-claims/{claim_id}/verify": {
+      "post": {
+        "description": "Read the pull request from GitHub and record whether it is merged and carries the code.",
+        "operationId": "verify_claim_v1_bounty_claims__claim_id__verify_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "claim_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Claim Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClaimOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Verify Claim",
         "tags": [
           "bounties"
         ]

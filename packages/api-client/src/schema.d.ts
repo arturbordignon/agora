@@ -262,6 +262,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/bounty-claims/{claim_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify Claim
+         * @description Read the pull request from GitHub and record whether it is merged and carries the code.
+         */
+        post: operations["verify_claim_v1_bounty_claims__claim_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/bounty-claims/{claim_id}/withdraw": {
         parameters: {
             query?: never;
@@ -1499,6 +1519,8 @@ export interface components {
             issue_url: string | null;
             /** Proposal Id */
             proposal_id: string | null;
+            /** Requires Verification */
+            requires_verification: boolean;
             status: components["schemas"]["BountyStatus"];
             /** Title */
             title: string;
@@ -1560,6 +1582,8 @@ export interface components {
              * Format: uuid
              */
             bounty_id: string;
+            /** Claim Code */
+            claim_code: string;
             claimant: components["schemas"]["ActorOut"];
             /**
              * Created At
@@ -1571,8 +1595,19 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Merge Commit Sha */
+            merge_commit_sha: string | null;
             /** Note */
             note: string;
+            /**
+             * Payee Actor Id
+             * Format: uuid
+             */
+            payee_actor_id: string;
+            /** Pr Author Login */
+            pr_author_login: string | null;
+            /** Pr Merged At */
+            pr_merged_at: string | null;
             /** Pr Url */
             pr_url: string;
             /** Review Note */
@@ -1580,6 +1615,10 @@ export interface components {
             /** Reviewed At */
             reviewed_at: string | null;
             status: components["schemas"]["ClaimStatus"];
+            /** Verification Error */
+            verification_error: string | null;
+            /** Verified At */
+            verified_at: string | null;
         };
         /**
          * ClaimStatus
@@ -2955,6 +2994,37 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClaimOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_claim_v1_bounty_claims__claim_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                claim_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
